@@ -19,17 +19,22 @@ halaman: cukup edit satu file konten.
   kata terakhir miring berwarna biru langit muda), tanggal `2009 — 2027`
   tetap, subjudul berganti, musik mulai mengalun.
 - **Pratinjau buku tertutup**: setelah masuk, buku tampil utuh dalam 3D dan
-  bisa diputar bebas ke segala arah dengan drag sebelum dibuka. Ketuk/klik
-  buku (atau tombol panah / segmen) untuk membuka.
+  bisa diputar ke kiri/kanan serta dimiringkan dengan drag (kemiringan
+  dibatasi ±1,1 rad) sebelum dibuka. Ketuk/klik buku (atau tombol panah /
+  segmen) untuk membuka.
 - **Buku 3D** bersampul biru tua: setelah terbuka, halaman bisa dibalik
   dengan **drag**, **klik/tap**, tombol panah, segmen garis indikator, atau
-  keyboard. Balikan halaman pelan dan fisik (lembaran menekuk mengikuti
+  keyboard. Balikan halaman pelan dan terasa fisik (lembaran menekuk mengikuti
   engsel, ada bayangan dan tebal kertas). Saat buku terbuka, **scroll** mouse
-  (laptop) atau **cubit dua jari** (ponsel) untuk zoom in/out (0,5×–2,4×).
+  (laptop) atau **cubit dua jari** (ponsel) untuk zoom in/out (0,5×–2,4×);
+  saat diperbesar, drag menggeser pandangan (pan) agar tepi halaman
+  terjangkau, sedangkan ketuk tetap membalik halaman.
 - **Kembali ke pratinjau**: di tampilan terakhir (surat + cover belakang),
-  ketuk/klik, geser ke kiri, tombol panah berikutnya, atau `Home` akan
-  menutup buku (lembaran balik ke depan) lalu kembali ke pratinjau buku
-  tertutup yang bisa diputar bebas — siap dibuka lagi dari awal.
+  ketuk/klik, geser ke kiri, tombol panah berikutnya, `→`/`Spasi`, atau
+  `Home`/segmen pertama akan menutup buku (lembaran balik ke depan) lalu
+  kembali ke pratinjau buku tertutup yang bisa diputar — siap dibuka lagi
+  dari awal. Dari spread pertama, panah kiri / geser ke kanan juga menutup
+  buku kembali ke pratinjau.
 - **7 sisi scrapbook** bergaya album editorial biru langit (kertas biru sangat
   muda, aksen biru muda & cerulean; tipografi Fraunces + Caveat + Space Mono):
   cover depan → spread 1 (hlm 1–2 "Slow Mornings") → spread 2 (hlm 3–4 "Us,
@@ -72,7 +77,9 @@ Buka http://localhost:3000 (atau `/preview` untuk galeri datar).
 | Setelah dibuka: drag ke kiri (atau klik/tap) | Halaman berikutnya |
 | Setelah dibuka: drag ke kanan | Halaman sebelumnya |
 | Setelah dibuka: scroll mouse / cubit dua jari | Zoom in / out (0,5×–2,4×) |
+| Setelah dibuka & diperbesar: drag | Menggeser pandangan (pan) untuk melihat tepi halaman; ketuk tetap membalik halaman |
 | Di cover belakang: klik/tap, drag ke kiri, `→`, atau tombol `›` | Menutup buku dan kembali ke pratinjau buku tertutup |
+| Di spread pertama: drag ke kanan, tombol `‹`, atau `←` | Menutup buku dan kembali ke pratinjau buku tertutup |
 | `→` / `↓` / `PageDown` / `Spasi` | Halaman berikutnya (membuka buku bila masih di pratinjau; menutup bila di cover belakang) |
 | `←` / `↑` / `PageUp` | Halaman sebelumnya |
 | `Home` / `End` | Tutup buku ke pratinjau (dari buku terbuka) / akhir buku |
@@ -80,7 +87,8 @@ Buka http://localhost:3000 (atau `/preview` untuk galeri datar).
 | Klik segmen garis di bawah buku | Lompat ke tampilan tertentu (segmen pertama menutup buku ke pratinjau) |
 
 Di ponsel: geser untuk memutar buku saat pratinjau, ketuk untuk membuka, lalu
-geser kiri/kanan untuk membalik halaman dan cubit dua jari untuk zoom; geseran
+geser kiri/kanan untuk membalik halaman dan cubit dua jari untuk zoom. Saat
+diperbesar, geser menggeser pandangan; ketuk untuk membalik halaman. Geseran
 pelan yang belum melewati setengah halaman akan kembali ke tempatnya.
 
 ## Mengganti foto, teks, dan musik
@@ -120,23 +128,14 @@ di-deploy apa adanya.
 
 ### Cara 1 — lewat dashboard Vercel (disarankan)
 
-1. Buat repository GitHub baru, lalu dari folder `birthday-scrapbook`:
-
-   ```bash
-   git init
-   git add .
-   git commit -m "Birthday scrapbook"
-   git branch -M main
-   git remote add origin https://github.com/<username>/<repo>.git
-   git push -u origin main
-   ```
-
-2. Buka https://vercel.com/new, login, lalu **Import** repository tersebut.
-3. Vercel otomatis mendeteksi **Next.js**. Biarkan Root Directory di root repo
+1. Buka https://vercel.com/new, login, lalu **Import** repository GitHub
+   proyek ini (mis. `kyikyyyy/flipbook`).
+2. Vercel otomatis mendeteksi **Next.js**. Biarkan Root Directory di root repo
    (kalau `birthday-scrapbook` berada di dalam repo induk, set Root Directory
    ke `birthday-scrapbook`).
-4. Klik **Deploy**. Setiap `git push` berikutnya otomatis men-deploy ulang.
-5. Bagikan URL `https://<nama-proyek>.vercel.app`.
+3. Klik **Deploy**. Setiap `git push` ke `main` berikutnya otomatis
+   men-deploy ulang.
+4. Bagikan URL `https://<nama-proyek>.vercel.app`.
 
 ### Cara 2 — lewat Vercel CLI
 
@@ -206,9 +205,17 @@ birthday-scrapbook/
   tidak ada snap instan.
 - **Zoom & tutup buku**: selama buku terbuka, `zoomRef` (0,5–2,4) dipakai
   `CameraRig` untuk mendekatkan kamera (wheel & pinch menyesuaikan nilainya);
-  drag halaman ikut menyesuaikan skala zoom. Di view terakhir, aksi maju
-  memanggil `closeBook()` → `controller.goTo(0, enterInspect, 0.45)` lalu
-  kembali ke pratinjau berputar dengan orbit dan zoom direset.
+  `panRef` menggeser titik pandang saat diperbesar, dan drag halaman ikut
+  menyesuaikan skala zoom. Di view terakhir, aksi maju memanggil `closeBook()`
+  → `controller.goTo(0, enterInspect, 0.45)` lalu kembali ke pratinjau
+  berputar dengan orbit, zoom, dan pan direset.
+- **Kontrol tersembunyi & a11y**: HUD dan gesture baru aktif setelah tekstur
+  halaman siap; perubahan halaman diumumkan lewat live region, fokus pindah
+  dari tombol NEXT ke wadah buku, dan `prefers-reduced-motion` mematikan
+  morph/float/asap serta mempersingkat balikan halaman.
+- **Keterbatasan**: jika foto gagal dimuat, halaman memakai gradasi langit
+  sebagai fallback dan peringatan muncul di konsol browser. Teks note/panjang
+  tidak di-auto-fit. `/preview/` ikut ter-deploy secara publik.
 - **Kamera** menyesuaikan jarak agar spread utuh muat di layar dengan margin
   untuk HUD.
 - Font dimuat lewat `@fontsource` (di-bundel lokal, tidak ada request ke

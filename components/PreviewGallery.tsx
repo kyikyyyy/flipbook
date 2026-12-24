@@ -16,29 +16,38 @@ export default function PreviewGallery() {
   const [mode, setMode] = useState<RenderMode>("spread");
   const [items, setItems] = useState<PreviewItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const canvasesRef = useRef<HTMLCanvasElement[]>([]);
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
+    setError(null);
     (async () => {
-      const canvases = await renderAllCanvases(mode);
-      if (cancelled) return;
-      let urls: string[];
       try {
-        urls = canvases.map((c) => c.toDataURL("image/jpeg", 0.9));
-      } catch {
-        urls = canvases.map((c) => c.toDataURL());
+        const canvases = await renderAllCanvases(mode);
+        if (cancelled) return;
+        let urls: string[];
+        try {
+          urls = canvases.map((c) => c.toDataURL("image/jpeg", 0.9));
+        } catch {
+          urls = canvases.map((c) => c.toDataURL());
+        }
+        canvasesRef.current = canvases;
+        setItems(
+          SIDE_ORDER.map((side, i) => ({
+            side,
+            label: SCRAPBOOK.pages[side].label,
+            url: urls[i],
+          })),
+        );
+        setLoading(false);
+      } catch (err) {
+        if (cancelled) return;
+        console.error("[scrapbook] preview gagal dirender:", err);
+        setError("Halaman gagal dirender. Cek konsol browser untuk detailnya.");
+        setLoading(false);
       }
-      canvasesRef.current = canvases;
-      setItems(
-        SIDE_ORDER.map((side, i) => ({
-          side,
-          label: SCRAPBOOK.pages[side].label,
-          url: urls[i],
-        })),
-      );
-      setLoading(false);
     })();
     return () => {
       cancelled = true;
@@ -74,10 +83,20 @@ export default function PreviewGallery() {
         </div>
         <div className="preview-controls">
           <div className="preview-toggle" role="group" aria-label="Mode render">
-            <button type="button" className={mode === "spread" ? "is-active" : ""} onClick={() => setMode("spread")}>
+            <button
+              type="button"
+              className={mode === "spread" ? "is-active" : ""}
+              aria-pressed={mode === "spread"}
+              onClick={() => setMode("spread")}
+            >
               Spread
             </button>
-            <button type="button" className={mode === "single" ? "is-active" : ""} onClick={() => setMode("single")}>
+            <button
+              type="button"
+              className={mode === "single" ? "is-active" : ""}
+              aria-pressed={mode === "single"}
+              onClick={() => setMode("single")}
+            >
               Single
             </button>
           </div>
@@ -87,8 +106,14 @@ export default function PreviewGallery() {
         </div>
       </header>
 
-      {loading && !items.length ? (
-        <p className="preview-loading">Menyiapkan halaman…</p>
+      {error ? (
+        <p className="preview-loading" role="alert">
+          {error}
+        </p>
+      ) : loading && !items.length ? (
+        <p className="preview-loading" role="status">
+          Menyiapkan halaman…
+        </p>
       ) : (
         <section className="preview-grid" aria-busy={loading}>
           {items.map((item, i) => (

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import gsap from "gsap";
+import { prefersReducedMotion } from "@/lib/motion";
 import type { BookController } from "@/lib/bookController";
 import { BOOK_LEAF_GAP, BOOK_LEAF_THICKNESS } from "@/lib/bookController";
 import type { BookTextures } from "@/lib/textures";
@@ -289,6 +290,7 @@ const SMOKE_FRAG = /* glsl */ `
 
 export function SmokeQuad({ warmthRef }: { warmthRef: RefObject<number> }) {
   const { size } = useThree();
+  const reduced = useRef(prefersReducedMotion()).current;
   const uniforms = useMemo(
     () => ({
       uTime: { value: 0 },
@@ -300,7 +302,7 @@ export function SmokeQuad({ warmthRef }: { warmthRef: RefObject<number> }) {
   );
 
   useFrame((state, delta) => {
-    uniforms.uTime.value = state.clock.elapsedTime;
+    if (!reduced) uniforms.uTime.value = state.clock.elapsedTime;
     const target = warmthRef.current ?? 0;
     uniforms.uWarmth.value += (target - uniforms.uWarmth.value) * (1 - Math.exp(-delta * 1.9));
     uniforms.uResolution.value.set(
@@ -351,6 +353,7 @@ export function BookRig({ controller, textures, mode, enterKey, inspect, orbitRe
   const offset = useRef<THREE.Group>(null);
   const float = useRef<THREE.Group>(null);
   const shownOrbit = useRef<OrbitState>({ ...ORBIT_START });
+  const reduced = useRef(prefersReducedMotion()).current;
 
   const geometry = useMemo(() => {
     const g = new THREE.BoxGeometry(PW, PH, BOOK_LEAF_THICKNESS);
@@ -381,6 +384,12 @@ export function BookRig({ controller, textures, mode, enterKey, inspect, orbitRe
   useEffect(() => {
     const g = wrap.current;
     if (!g) return;
+    if (prefersReducedMotion()) {
+      g.position.set(0, 0, 0);
+      g.rotation.set(0, 0, 0);
+      g.scale.setScalar(1);
+      return;
+    }
     g.position.set(0, -5.4, 2.6);
     g.rotation.set(0.5, 0, -0.12);
     g.scale.setScalar(0.84);
@@ -410,7 +419,7 @@ export function BookRig({ controller, textures, mode, enterKey, inspect, orbitRe
       orbit.current.rotation.set(shownOrbit.current.pitch, shownOrbit.current.yaw, shownOrbit.current.roll);
     }
     const t = state.clock.elapsedTime;
-    if (float.current) {
+    if (float.current && !reduced) {
       float.current.position.y = Math.sin(t * 0.55) * 0.022;
       float.current.rotation.x = Math.sin(t * 0.4) * 0.012;
       float.current.rotation.y = Math.sin(t * 0.33 + 1.2) * 0.02;

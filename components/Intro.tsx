@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import gsap from "gsap";
+import { prefersReducedMotion } from "@/lib/motion";
 import type { IntroCopy } from "@/lib/types";
 
 export type IntroStage = "intro" | "morph" | "leaving" | "book";
@@ -46,6 +47,12 @@ export default function Intro({ copy, stage, onNext }: IntroProps) {
       if (onesRef.current) onesRef.current.textContent = s[1];
       if (barRef.current) barRef.current.style.transform = `scaleX(${Math.min(1, n / target)})`;
     };
+    if (prefersReducedMotion()) {
+      state.v = target;
+      render();
+      gsap.set(btnRef.current, { autoAlpha: 1, y: 0, scale: 1 });
+      return;
+    }
     render();
     const tl = gsap.timeline({ delay: COUNT_DELAY });
     tl.to(state, { v: target, duration: COUNT_DURATION, ease: "power2.inOut", onUpdate: render });
@@ -74,6 +81,13 @@ export default function Intro({ copy, stage, onNext }: IntroProps) {
     if (stage !== "morph") return;
     const oldChars = oldTitleRef.current ? Array.from(oldTitleRef.current.querySelectorAll<HTMLElement>(".ch")) : [];
     const newChars = newTitleRef.current ? Array.from(newTitleRef.current.querySelectorAll<HTMLElement>(".ch")) : [];
+    if (prefersReducedMotion()) {
+      gsap.set(oldChars, { autoAlpha: 0 });
+      gsap.set(newChars, { rotateX: 0, autoAlpha: 1 });
+      gsap.set(btnRef.current, { autoAlpha: 0 });
+      if (subRef.current) subRef.current.textContent = copy.subtitleAfter;
+      return;
+    }
     gsap.set(newChars, { rotateX: 95, autoAlpha: 0 });
     const tl = gsap.timeline();
     tl.to(btnRef.current, { autoAlpha: 0, y: 16, scale: 0.96, duration: 0.32, ease: "power2.in" }, 0);
@@ -106,6 +120,10 @@ export default function Intro({ copy, stage, onNext }: IntroProps) {
   /* -------- intro memudar saat buku mulai masuk -------- */
   useEffect(() => {
     if (stage !== "leaving") return;
+    if (prefersReducedMotion()) {
+      if (rootRef.current) gsap.set(rootRef.current, { autoAlpha: 0 });
+      return;
+    }
     const tl = gsap.timeline();
     tl.to(rootRef.current, { autoAlpha: 0, y: -30, duration: 0.85, ease: "power2.inOut" }, 0);
     return () => {

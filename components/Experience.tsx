@@ -50,7 +50,9 @@ export default function Experience() {
   const [inspect, setInspect] = useState(true);
 
   const controller = useMemo(() => new BookController(), []);
-  const textures = useBookTextures(MODE);
+  const { textures, error: textureError } = useBookTextures(MODE);
+  const ready = !!textures && textures.mode === MODE;
+  const mainRef = useRef<HTMLElement>(null);
 
   const warmthRef = useRef(0);
   const orbitRef = useRef<OrbitState>({ ...ORBIT_START });
@@ -60,6 +62,8 @@ export default function Experience() {
   const inspectRef = useRef(true);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const stageRef = useRef<IntroStage>("intro");
+  const readyRef = useRef(false);
+  readyRef.current = ready;
   const soundOnRef = useRef(false);
   const soundReqRef = useRef(0);
   const startedRef = useRef(false);
@@ -74,6 +78,11 @@ export default function Experience() {
       controller.destroy();
     };
   }, [controller]);
+
+  // Pindahkan fokus dari tombol NEXT yang hilang ke wadah buku.
+  useEffect(() => {
+    if (stage === "book") mainRef.current?.focus({ preventScroll: true });
+  }, [stage]);
 
   /* ------------------------------- audio ---------------------------------- */
   const applySound = useCallback((on: boolean, fade = 0.7) => {
@@ -91,8 +100,9 @@ export default function Experience() {
           if (soundReqRef.current !== req || !soundOnRef.current) return;
           gsap.to(audio, { volume: SCRAPBOOK.music.volume, duration: fade, ease: "power1.out" });
         })
-        .catch(() => {
+        .catch((err) => {
           if (soundReqRef.current !== req) return;
+          console.warn("[scrapbook] audio gagal diputar:", err);
           soundOnRef.current = false;
           setSoundOn(false);
         });
@@ -213,7 +223,7 @@ export default function Experience() {
   /* ------------------------------ keyboard -------------------------------- */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (stageRef.current !== "book") return;
+      if (stageRef.current !== "book" || !readyRef.current) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
       const onControl = !!target?.closest("button, a, input, textarea, select, [contenteditable='true'], [role='button']");
@@ -246,7 +256,7 @@ export default function Experience() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [applySound, controller, goView, jumpTo]);
+  }, [applySound, controller, goView, jumpTo, ready]);
 
   /* -------------------------- drag / pinch / zoom -------------------------- */
   const movedRef = useRef(false);
@@ -357,8 +367,8 @@ export default function Experience() {
   const busy = controller.busy;
   const maxView = controller.maxView;
   const atEnd = !inspect && view >= maxView;
-  const showBook = stage === "leaving" || stage === "book";
-  const showHud = stage === "book";
+  const showBook = (stage === "leaving" || stage === "book") && ready;
+  const showHud = stage === "book" && ready;
   const closing = busy && !inspect && view === 0;
   const hint =
     showHud && inspect
@@ -370,7 +380,14 @@ export default function Experience() {
   const dots = Array.from({ length: maxView + 1 }, (_, i) => i);
 
   return (
-    <main className="experience" data-stage={stage} data-mode={MODE} data-snap={snap}>
+    <main
+      ref={mainRef}
+      className="experience"
+      data-stage={stage}
+      data-mode={MODE}
+      data-snap={snap}
+      tabIndex={-1}
+    >
       <BookScene
         controller={controller}
         textures={textures}
@@ -433,7 +450,7 @@ export default function Experience() {
         className={`nav-side nav-next ${showHud ? "is-on" : ""}`}
         onClick={() => goView(1)}
         disabled={!showHud || busy}
-        aria-label={atEnd ? "Tutup buku" : "Halaman berikutnya"}
+        aria-label={inspect ? "Buka buku" : atEnd ? "Tutup buku" : "Halaman berikutnya"}
         tabIndex={showHud ? 0 : -1}
       >
         <Chevron dir="right" />
@@ -466,7 +483,7 @@ export default function Experience() {
                 className={`hud-dot ${i === view ? "is-active" : ""}`}
                 onClick={() => jumpTo(i)}
                 disabled={!showHud || busy}
-                aria-label={`Ke tampilan ${i + 1} dari ${dots.length}`}
+                aria-label={SPREAD_LABELS[i] ? `Ke ${SPREAD_LABELS[i]}` : `Ke tampilan ${i + 1} dari ${dots.length}`}
                 aria-current={i === view}
                 tabIndex={showHud ? 0 : -1}
               />
@@ -482,13 +499,23 @@ export default function Experience() {
             className="hud-mnav hud-mnav-next"
             onClick={() => goView(1)}
             disabled={!showHud || busy}
-            aria-label={atEnd ? "Tutup buku" : "Halaman berikutnya"}
+            aria-label={inspect ? "Buka buku" : atEnd ? "Tutup buku" : "Halaman berikutnya"}
             tabIndex={showHud ? 0 : -1}
           >
             <Chevron dir="right" />
           </button>
         </div>
       </footer>
+
+      {stage === "book" && !ready && (
+        <p className="scene-status" role={textureError ? "alert" : "status"}>
+          {textureError ?? "Menyiapkan halaman…"}
+        </p>
+      )}
+
+      <p className="sr-only" role="status" aria-live="polite">
+        {showHud ? `${label} — tampilan ${view + 1} dari ${dots.length}` : ""}
+      </p>
 
       {stage !== "book" && <Intro copy={SCRAPBOOK.intro} stage={stage} onNext={start} />}
 

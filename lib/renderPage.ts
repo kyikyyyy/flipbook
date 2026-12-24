@@ -1370,13 +1370,3 @@ export function renderPageToCanvas(
   drawPageFinish(ctx, PAGE_W, PAGE_H, sideIndex, mode, page.paper);
   if (page.folio) drawFolio(ctx, page.folio, !!PAPERS[page.paper]?.dark);
 }
-
-/** Which side indices are visible together (for spread mode). */
-export const SPREAD_VIEWS: { left: number | null; right: number | null }[] = [
-  { left: null, right: 0 },
-  { left: 1, right: 2 },
-  { left: 3, right: 4 },
-  { left: 5, right: 6 },
-];
-
-export const PAPER_FALLBACK: PaperKey = "ivory";

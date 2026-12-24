@@ -14,17 +14,12 @@
  * Mode "single" (ponsel): 7 lembar, 7 view (0..6), satu halaman per swipe.
  */
 import gsap from "gsap";
+import { prefersReducedMotion } from "./motion";
 import type { RenderMode } from "./types";
 
 export const LEAF_COUNT: Record<RenderMode, number> = { spread: 4, single: 7 };
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
-
-export function viewToSides(view: number, mode: RenderMode): number[] {
-  if (mode === "single") return [view];
-  if (view <= 0) return [0];
-  return [2 * view - 1, 2 * view];
-}
 
 export class BookController {
   /** progress[i] = 0 (daun di kanan) .. 1 (daun sudah dibalik ke kiri) */
@@ -116,6 +111,7 @@ export class BookController {
     this.view = target;
     this.busy = true;
     this.emit();
+    const step = prefersReducedMotion() ? 0.01 : stepDuration;
     const tl = gsap.timeline({
       onComplete: () => {
         this.busy = false;
@@ -126,7 +122,7 @@ export class BookController {
     });
     for (let v = from; v !== target; v += dir) {
       const leaf = dir === 1 ? v : v - 1;
-      tl.to(this.progress, { [leaf]: dir === 1 ? 1 : 0, duration: stepDuration, ease: "power2.inOut" }, ">");
+      tl.to(this.progress, { [leaf]: dir === 1 ? 1 : 0, duration: step, ease: "power2.inOut" }, ">");
     }
     this.animations.push(tl);
   }
@@ -146,7 +142,11 @@ export class BookController {
     }
     this.busy = true;
     this.emit();
-    const duration = settle ? clamp(0.55 + 1.15 * dist, 0.55, 1.7) : 1.75 * (0.5 + 0.5 * dist);
+    const duration = prefersReducedMotion()
+      ? 0.01
+      : settle
+        ? clamp(0.55 + 1.15 * dist, 0.55, 1.7)
+        : 1.75 * (0.5 + 0.5 * dist);
     const tween = gsap.to(this.progress, {
       [leaf]: target,
       duration,

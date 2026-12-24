@@ -354,9 +354,11 @@ Alur cepat setiap selesai mengedit:
 | Gejala | Penyebab & solusi |
 | --- | --- |
 | Foto tidak berubah setelah ditimpa | Cache browser. Ganti nama file atau tambahkan `?v=2` pada `src` (bagian 1b) |
-| Foto tidak muncul sama sekali | Cek ejaan nama file & lokasi di `public/scrapbook/photos/` (huruf besar/kecil berpengaruh), ekstensi harus `.jpg`/`.png`/`.webp` |
+| Foto tidak muncul sama sekali | Cek ejaan nama file & lokasi di `public/scrapbook/photos/` (huruf besar/kecil berpengaruh), ekstensi harus `.jpg`/`.png`/`.webp`. Kalau gagal dimuat, halaman memakai gradasi langit sebagai fallback dan konsol browser menampilkan peringatan `[scrapbook] gagal memuat foto` |
 | Wajah/objek penting terpotong | Atur `focus: [x, y]` pada foto |
-| Teks keluar dari kertas / menumpuk | Perkecil `size`, perbesar `w` (teks) atau `h` (note) |
+| Teks keluar dari kertas / menumpuk | Perkecil `size`, perbesar `w` (teks) atau `h` (note). Teks note tidak di-auto-fit, jadi cek hasilnya di `/preview` |
+| Drag tidak membalik halaman saat diperbesar | Saat zoom > 1, drag dipakai untuk pan; ketuk untuk membalik halaman atau perkecil dulu |
+| Buku 3D kosong / tidak tampil | WebGL tidak tersedia atau tekstur gagal dirender; cek konsol browser. Sementara itu semua halaman tetap bisa dilihat di `/preview` |
 | Teks di mode Single tumpang tindih | Sesuaikan/hapus `mobile: {...}` elemen tersebut, cek `/preview` mode Single |
 | Foto menyambung terlihat dobel/geser di Spread | Pastikan kedua salinan (`p1`+`p2` atau `p3`+`p4`) punya `x, y, w, h, rotate, span: true` yang sama persis |
 | Foto menyambung dobel di mode Single | Pastikan salinan kanan (`p2`/`p4`) memakai `mobile: null`, sedangkan salinan kiri punya `mobile: { ... }` |
@@ -377,7 +379,15 @@ npm run typecheck
 npm run build
 ```
 
-Lalu deploy ulang (lihat bagian **Deploy ke Vercel** di `README.md`): kalau
-memakai GitHub + Vercel, cukup `git add . && git commit -m "Update isi" &&
-git push`. Jangan lupa mengganti foto placeholder dengan foto milikmu sendiri
-sebelum membagikan tautannya.
+Lalu deploy ulang (lihat bagian **Deploy** di `README.md`): kalau memakai
+GitHub Pages, cukup commit dan `git push` ke `main` (workflow build ulang
+otomatis); kalau memakai Vercel, `git push` juga otomatis men-deploy ulang.
+Jangan lupa mengganti foto placeholder dengan foto milikmu sendiri sebelum
+membagikan tautannya.
+
+> **Privasi:** repo GitHub dan GitHub Pages bersifat publik — semua foto dan
+> teks yang di-commit bisa dilihat siapa pun, dan file lama tetap tersimpan
+> di riwayat git meskipun nanti dihapus. `/preview/` juga ikut ter-deploy dan
+> bisa diakses siapa pun yang tahu URL-nya (termasuk tombol unduh PNG).
+> Untuk konten pribadi, pertimbangkan repo/Pages privat atau hosting dengan
+> akses terbatas.

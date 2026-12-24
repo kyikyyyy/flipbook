@@ -46,7 +46,10 @@ export function loadImage(src: string): Promise<HTMLImageElement | null> {
     const img = new Image();
     img.decoding = "async";
     img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
+    img.onerror = () => {
+      console.warn(`[scrapbook] gagal memuat foto: ${src}`);
+      resolve(null);
+    };
     img.src = src;
   });
 }
@@ -170,54 +173,71 @@ export interface BookTextures {
   endpaper: THREE.CanvasTexture;
 }
 
+export interface BookTexturesState {
+  textures: BookTextures | null;
+  error: string | null;
+}
+
 /**
  * Mengembalikan tekstur untuk `mode` yang diminta. Saat mode berubah, tekstur
  * lama tetap dikembalikan sampai tekstur baru selesai dibuat (pemanggil bisa
  * memeriksa `textures.mode === mode`).
  */
-export function useBookTextures(mode: RenderMode, enabled = true): BookTextures | null {
-  const [state, setState] = useState<BookTextures | null>(null);
+export function useBookTextures(mode: RenderMode): BookTexturesState {
+  const [state, setState] = useState<BookTexturesState>({ textures: null, error: null });
 
   useEffect(() => {
-    if (!enabled) return;
     let cancelled = false;
-    let created: BookTextures | null = null;
+    setState({ textures: null, error: null });
     (async () => {
-      await ensureFonts();
-      const images = await loadImages(collectPhotoSrcs(SCRAPBOOK, mode));
-      if (cancelled) return;
-      const pages = SIDE_ORDER.map((_, i) => {
-        const c = document.createElement("canvas");
-        renderPageToCanvas(c, i, SCRAPBOOK, images, mode);
-        const t = new THREE.CanvasTexture(c);
-        t.colorSpace = THREE.SRGBColorSpace;
-        t.anisotropy = 8;
-        t.minFilter = THREE.LinearMipmapLinearFilter;
-        t.magFilter = THREE.LinearFilter;
-        t.needsUpdate = true;
-        return t;
-      });
-      created = { mode, pages, endpaper: makeEndpaperTexture() };
-      if (cancelled) {
-        pages.forEach((t) => t.dispose());
-        created.endpaper.dispose();
-        return;
+      let created: BookTextures | null = null;
+      try {
+        await ensureFonts();
+        const images = await loadImages(collectPhotoSrcs(SCRAPBOOK, mode));
+        if (cancelled) return;
+        const pages = SIDE_ORDER.map((_, i) => {
+          const c = document.createElement("canvas");
+          renderPageToCanvas(c, i, SCRAPBOOK, images, mode);
+          const t = new THREE.CanvasTexture(c);
+          t.colorSpace = THREE.SRGBColorSpace;
+          t.anisotropy = 8;
+          t.minFilter = THREE.LinearMipmapLinearFilter;
+          t.magFilter = THREE.LinearFilter;
+          t.needsUpdate = true;
+          return t;
+        });
+        try {
+          created = { mode, pages, endpaper: makeEndpaperTexture() };
+        } catch (err) {
+          pages.forEach((t) => t.dispose());
+          throw err;
+        }
+        if (cancelled) {
+          created.pages.forEach((t) => t.dispose());
+          created.endpaper.dispose();
+          return;
+        }
+        setState({ textures: created, error: null });
+      } catch (err) {
+        if (cancelled) return;
+        console.error("[scrapbook] gagal menyiapkan halaman:", err);
+        setState({ textures: null, error: "Halaman buku gagal dimuat." });
       }
-      setState(created);
     })();
     return () => {
       cancelled = true;
     };
-  }, [mode, enabled]);
+  }, [mode]);
 
   // Buang tekstur lama setelah tekstur pengganti terpasang (atau saat unmount).
+  const current = state.textures;
   useEffect(() => {
     return () => {
-      if (!state) return;
-      state.pages.forEach((t) => t.dispose());
-      state.endpaper.dispose();
+      if (!current) return;
+      current.pages.forEach((t) => t.dispose());
+      current.endpaper.dispose();
     };
-  }, [state]);
+  }, [current]);
 
   return state;
 }
