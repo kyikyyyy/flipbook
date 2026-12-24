@@ -384,11 +384,13 @@ button {
   z-index: 30;
   pointer-events: none;
   opacity: 0;
+  visibility: hidden;
   transition: opacity 0.9s ease 0.1s;
 }
 
 .hud.is-on {
   opacity: 1;
+  visibility: visible;
 }
 
 .hud-top {
@@ -646,6 +648,10 @@ button {
     width 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
     background-color 0.3s ease;
   box-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
+}
+
+.hud-dot:disabled {
+  pointer-events: none;
 }
 
 .hud-dot:hover::before {

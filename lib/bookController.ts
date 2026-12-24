@@ -99,20 +99,23 @@ export class BookController {
     if (target === this.view) return;
     const leaf = dir === 1 ? this.view : this.view - 1;
     this.view = target;
-    this.emit();
     this.animateLeaf(leaf, dir === 1 ? 1 : 0, false);
   }
 
   /** Lompat langsung ke view tertentu (mis. klik titik indikator, atau tutup buku ke view 0). */
   goTo(target: number, onComplete?: () => void, stepDuration = 0.95) {
+    if (this.busy || this.dragging) return;
     target = clamp(Math.round(target), 0, this.maxView);
-    if (this.busy || this.dragging || target === this.view) return;
+    if (target === this.view) {
+      onComplete?.();
+      return;
+    }
     this.killAnimations();
     const from = this.view;
     const dir = target > from ? 1 : -1;
     this.view = target;
-    this.emit();
     this.busy = true;
+    this.emit();
     const tl = gsap.timeline({
       onComplete: () => {
         this.busy = false;
@@ -128,7 +131,7 @@ export class BookController {
     this.animations.push(tl);
   }
 
-  private animateLeaf(leaf: number, target: number, settle: boolean) {
+  private animateLeaf(leaf: number, target: number, settle: boolean, onComplete?: () => void) {
     if (leaf < 0 || leaf >= this.leafCount) return;
     this.killAnimations();
     const from = this.progress[leaf];
@@ -138,9 +141,11 @@ export class BookController {
       this.dragging = false;
       this.busy = false;
       this.emit();
+      onComplete?.();
       return;
     }
     this.busy = true;
+    this.emit();
     const duration = settle ? clamp(0.55 + 1.15 * dist, 0.55, 1.7) : 1.75 * (0.5 + 0.5 * dist);
     const tween = gsap.to(this.progress, {
       [leaf]: target,
@@ -152,6 +157,7 @@ export class BookController {
         this.dragging = false;
         this.animations = [];
         this.emit();
+        onComplete?.();
       },
     });
     this.animations.push(tween);
@@ -200,7 +206,7 @@ export class BookController {
   }
 
   /** @param vxPxPerMs kecepatan pointer horizontal bertanda (px/ms) */
-  dragEnd(vxPxPerMs: number) {
+  dragEnd(vxPxPerMs: number, onComplete?: () => void) {
     if (!this.dragging) return;
     this.dragging = false;
     const leaf = this.dragLeaf;
@@ -218,8 +224,7 @@ export class BookController {
     if (forward && complete) this.view += 1;
     if (!forward && complete) this.view -= 1;
     this.view = clamp(this.view, 0, this.maxView);
-    this.emit();
-    this.animateLeaf(leaf, target, true);
+    this.animateLeaf(leaf, target, true, onComplete);
   }
 
   dragCancel() {

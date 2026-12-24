@@ -5,7 +5,7 @@ import { useGesture } from "@use-gesture/react";
 import gsap from "gsap";
 import { SCRAPBOOK } from "@/content/scrapbook";
 import { assetUrl } from "@/lib/asset";
-import { BookController, viewToSides } from "@/lib/bookController";
+import { BookController } from "@/lib/bookController";
 import { useBookTextures } from "@/lib/textures";
 import { CAMERA_FIT, ORBIT_START, PH, PW, ZOOM_MAX, ZOOM_MIN, type OrbitState } from "./Book";
 import BookScene from "./BookScene";
@@ -60,6 +60,7 @@ export default function Experience() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const stageRef = useRef<IntroStage>("intro");
   const soundOnRef = useRef(false);
+  const soundReqRef = useRef(0);
   const startedRef = useRef(false);
   const timersRef = useRef<number[]>([]);
 
@@ -76,18 +77,21 @@ export default function Experience() {
   /* ------------------------------- audio ---------------------------------- */
   const applySound = useCallback((on: boolean, fade = 0.7) => {
     const audio = audioRef.current;
+    if (on && !startedRef.current) return;
+    const req = ++soundReqRef.current;
     soundOnRef.current = on;
     setSoundOn(on);
     if (!audio) return;
     gsap.killTweensOf(audio);
     if (on) {
-      if (!startedRef.current) return;
       audio
         .play()
         .then(() => {
+          if (soundReqRef.current !== req || !soundOnRef.current) return;
           gsap.to(audio, { volume: SCRAPBOOK.music.volume, duration: fade, ease: "power1.out" });
         })
         .catch(() => {
+          if (soundReqRef.current !== req) return;
           soundOnRef.current = false;
           setSoundOn(false);
         });
@@ -153,22 +157,28 @@ export default function Experience() {
   }, []);
 
   const openBook = useCallback(() => {
-    if (!inspectRef.current) return;
+    if (stageRef.current !== "book" || !inspectRef.current) return;
     endInspect();
     controller.go(1);
   }, [controller, endInspect]);
 
   /** Balik lagi ke pratinjau buku tertutup (seperti sebelum dibuka). */
   const closeBook = useCallback(() => {
-    if (inspectRef.current || controller.busy || controller.dragging) return;
+    if (stageRef.current !== "book" || inspectRef.current || controller.busy || controller.dragging) return;
     zoomRef.current = 1;
     controller.goTo(0, enterInspect, 0.45);
   }, [controller, enterInspect]);
 
   const goView = useCallback(
     (dir: 1 | -1) => {
+      if (stageRef.current !== "book") return;
       if (inspectRef.current) {
         if (dir > 0) openBook();
+        return;
+      }
+      if (dir < 0 && controller.view === 1) {
+        // Mundur dari spread pertama = menutup cover, kembali ke pratinjau.
+        closeBook();
         return;
       }
       if (dir > 0 && controller.view >= controller.maxView) {
@@ -182,6 +192,7 @@ export default function Experience() {
 
   const jumpTo = useCallback(
     (target: number) => {
+      if (stageRef.current !== "book") return;
       if (inspectRef.current) {
         if (target <= 0) return;
         endInspect();
@@ -201,6 +212,10 @@ export default function Experience() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (stageRef.current !== "book") return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      const onControl = !!target?.closest("button, a, input, textarea, select, [contenteditable='true'], [role='button']");
+      if (e.key === " " && onControl) return;
       switch (e.key) {
         case "ArrowRight":
         case "ArrowDown":
@@ -284,7 +299,9 @@ export default function Experience() {
             else controller.go(1);
           } else {
             const signedVx = (vx || 0) * (dirX || (mx < 0 ? -1 : 1));
-            controller.dragEnd(signedVx);
+            controller.dragEnd(signedVx, () => {
+              if (controller.view === 0 && !inspectRef.current) enterInspect();
+            });
           }
         } else if (movedRef.current && mx < -20 && controller.view >= controller.maxView) {
           // Geser ke kiri di cover belakang → kembali ke pratinjau buku tertutup.
@@ -359,7 +376,10 @@ export default function Experience() {
         <button
           type="button"
           className={`sound-btn ${soundOn ? "is-on" : ""}`}
-          onClick={() => applySound(!soundOnRef.current)}
+          onClick={() => {
+            if (showHud) applySound(!soundOnRef.current);
+          }}
+          disabled={!showHud}
           aria-pressed={soundOn}
           aria-label={soundOn ? "Matikan musik" : "Nyalakan musik"}
           tabIndex={showHud ? 0 : -1}
@@ -421,6 +441,7 @@ export default function Experience() {
                 type="button"
                 className={`hud-dot ${i === view ? "is-active" : ""}`}
                 onClick={() => jumpTo(i)}
+                disabled={!showHud || busy}
                 aria-label={`Ke tampilan ${i + 1} dari ${dots.length}`}
                 aria-current={i === view}
                 tabIndex={showHud ? 0 : -1}

@@ -38,7 +38,7 @@ export default function Intro({ copy, stage, onNext }: IntroProps) {
   /* -------- count-up 0 → 18, lalu tombol NEXT muncul -------- */
   useEffect(() => {
     const state = { v: 0 };
-    const target = copy.counterTarget;
+    const target = Math.min(99, Math.max(1, Math.round(copy.counterTarget) || 1));
     const render = () => {
       const n = Math.round(state.v);
       const s = String(n).padStart(2, "0");
