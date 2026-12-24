@@ -5,7 +5,7 @@ import type { RefObject } from "react";
 import type { BookController } from "@/lib/bookController";
 import type { BookTextures } from "@/lib/textures";
 import type { RenderMode } from "@/lib/types";
-import { BookRig, CameraRig, SmokeQuad, type OrbitState } from "./Book";
+import { BookRig, CameraRig, SmokeQuad, type OrbitState, type PanState } from "./Book";
 
 interface BookSceneProps {
   controller: BookController;
@@ -17,6 +17,7 @@ interface BookSceneProps {
   inspect: boolean;
   orbitRef: RefObject<OrbitState>;
   zoomRef: RefObject<number>;
+  panRef: RefObject<PanState>;
 }
 
 /**
@@ -33,6 +34,7 @@ export default function BookScene({
   inspect,
   orbitRef,
   zoomRef,
+  panRef,
 }: BookSceneProps) {
   const ready = !!textures && textures.mode === mode;
   return (
@@ -44,7 +46,7 @@ export default function BookScene({
         camera={{ fov: 30, near: 0.1, far: 80, position: [0, 0, 6] }}
       >
         <SmokeQuad warmthRef={warmthRef} />
-        <CameraRig mode={mode} inspect={inspect} zoomRef={zoomRef} />
+        <CameraRig mode={mode} inspect={inspect} zoomRef={zoomRef} panRef={panRef} />
         {showBook && ready && textures ? (
           <BookRig
             controller={controller}

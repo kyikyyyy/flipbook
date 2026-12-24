@@ -33,6 +33,12 @@ export interface OrbitState {
 }
 export const ORBIT_START: OrbitState = { yaw: -0.52, pitch: 0.16, roll: -0.09 };
 
+/** Pergeseran kamera saat buku diperbesar (world units, titik tengah pandang). */
+export interface PanState {
+  x: number;
+  y: number;
+}
+
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
 /* -------------------------------------------------------------------------- */
@@ -141,10 +147,12 @@ export function CameraRig({
   mode,
   inspect,
   zoomRef,
+  panRef,
 }: {
   mode: RenderMode;
   inspect: boolean;
   zoomRef: RefObject<number>;
+  panRef: RefObject<PanState>;
 }) {
   const { camera, size } = useThree();
   const target = useRef({ x: 0, y: 0, z: 5 });
@@ -159,14 +167,21 @@ export function CameraRig({
     shownZoom.current += (targetZoom - shownZoom.current) * (1 - Math.exp(-delta * 9));
     const fitW = fit.w / shownZoom.current;
     const fitH = fit.h / shownZoom.current;
+    const visibleH = Math.max(fitH, fitW / aspect);
+    const visibleW = visibleH * aspect;
+    const pan = panRef.current;
+    const maxPanX = Math.max(0, PW - visibleW / 2);
+    const maxPanY = Math.max(0, PH / 2 - visibleH / 2);
+    pan.x = Math.min(maxPanX, Math.max(-maxPanX, pan.x));
+    pan.y = Math.min(maxPanY, Math.max(-maxPanY, pan.y));
     const fov = (cam.fov * Math.PI) / 180;
-    const dist = Math.max(fitH, fitW / aspect) / (2 * Math.tan(fov / 2));
+    const dist = visibleH / (2 * Math.tan(fov / 2));
     target.current.z = dist;
-    // Parallax halus mengikuti pointer.
+    // Parallax halus mengikuti pointer, ditumpuk di atas pan saat zoom.
     const px = state.pointer.x || 0;
     const py = state.pointer.y || 0;
-    target.current.x = px * 0.09;
-    target.current.y = py * 0.05;
+    target.current.x = pan.x + px * 0.09;
+    target.current.y = pan.y + py * 0.05;
     if (!initialized.current) {
       initialized.current = true;
       cam.position.set(target.current.x, target.current.y, dist + 0.9);
@@ -175,7 +190,7 @@ export function CameraRig({
     cam.position.x += (target.current.x - cam.position.x) * k;
     cam.position.y += (target.current.y - cam.position.y) * k;
     cam.position.z += (target.current.z - cam.position.z) * k;
-    cam.lookAt(0, 0, 0);
+    cam.lookAt(pan.x, pan.y, 0);
   });
 
   return null;

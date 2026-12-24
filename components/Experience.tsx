@@ -7,7 +7,7 @@ import { SCRAPBOOK } from "@/content/scrapbook";
 import { assetUrl } from "@/lib/asset";
 import { BookController } from "@/lib/bookController";
 import { useBookTextures } from "@/lib/textures";
-import { CAMERA_FIT, ORBIT_START, PH, PW, ZOOM_MAX, ZOOM_MIN, type OrbitState } from "./Book";
+import { CAMERA_FIT, ORBIT_START, PH, PW, ZOOM_MAX, ZOOM_MIN, type OrbitState, type PanState } from "./Book";
 import BookScene from "./BookScene";
 import HalftoneTrail from "./HalftoneTrail";
 import Intro, { type IntroStage } from "./Intro";
@@ -55,6 +55,7 @@ export default function Experience() {
   const warmthRef = useRef(0);
   const orbitRef = useRef<OrbitState>({ ...ORBIT_START });
   const zoomRef = useRef(1);
+  const panRef = useRef<PanState>({ x: 0, y: 0 });
   const pinchBaseRef = useRef(1);
   const inspectRef = useRef(true);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -153,6 +154,7 @@ export default function Experience() {
     inspectRef.current = true;
     orbitRef.current = { ...ORBIT_START };
     zoomRef.current = 1;
+    panRef.current = { x: 0, y: 0 };
     setInspect(true);
   }, []);
 
@@ -249,6 +251,7 @@ export default function Experience() {
   /* -------------------------- drag / pinch / zoom -------------------------- */
   const movedRef = useRef(false);
   const blockedRef = useRef(false);
+  const panningRef = useRef(false);
   const bind = useGesture(
     {
       onDrag: ({
@@ -284,9 +287,30 @@ export default function Experience() {
         }
         if (first) {
           movedRef.current = false;
-          controller.dragBegin();
+          // Saat diperbesar, drag menggeser pandangan (pan) agar tepi halaman terjangkau.
+          panningRef.current = zoomRef.current > 1.02;
+          if (!panningRef.current) controller.dragBegin();
         }
-        if (Math.abs(mx) > 3) movedRef.current = true;
+        if (Math.abs(mx) + Math.abs(my) > 3) movedRef.current = true;
+        if (panningRef.current) {
+          if (movedRef.current) {
+            const w = Math.max(1, window.innerWidth);
+            const h = Math.max(1, window.innerHeight);
+            const aspect = w / h;
+            const fit = CAMERA_FIT.spread;
+            const zoom = zoomRef.current;
+            const visibleH = Math.max(fit.h / zoom, fit.w / zoom / aspect);
+            const visibleW = visibleH * aspect;
+            const pan = panRef.current;
+            pan.x -= (ddx || 0) * (visibleW / w);
+            pan.y += (ddy || 0) * (visibleH / h);
+          }
+          if (last && !movedRef.current) {
+            if (controller.view >= controller.maxView) closeBook();
+            else controller.go(1);
+          }
+          return;
+        }
         if (controller.dragging) {
           controller.dragMove(mx, pageWidthPx(zoomRef.current) * 0.8);
         }
@@ -308,13 +332,12 @@ export default function Experience() {
           closeBook();
         }
       },
-      onPinch: ({ first, offset: [scale] }) => {
+      onPinch: ({ first, movement: [scale] }) => {
         blockedRef.current = true;
         if (stageRef.current !== "book" || inspectRef.current) return;
         if (controller.dragging) controller.dragCancel();
-        // `offset` pinch kumulatif antar-gestur, jadi normalisasi dari event pertama.
-        if (first) pinchBaseRef.current = zoomRef.current / (scale || 1);
-        zoomRef.current = clampZoom(pinchBaseRef.current * scale);
+        if (first) pinchBaseRef.current = zoomRef.current;
+        zoomRef.current = clampZoom(pinchBaseRef.current * (scale || 1));
       },
       onWheel: ({ delta: [, dy] }) => {
         if (stageRef.current !== "book" || inspectRef.current) return;
@@ -323,7 +346,7 @@ export default function Experience() {
     },
     {
       drag: { pointer: { touch: true }, filterTaps: false },
-      pinch: { pointer: { touch: true }, pinchOnWheel: false, scaleBounds: { min: 0.1, max: 10 } },
+      pinch: { pointer: { touch: true }, pinchOnWheel: false },
       // `touch-action: none` pada .gesture-layer + .experience overflow hidden
       // sudah mencegah scroll; jangan panggil preventDefault di listener passive.
     },
@@ -358,6 +381,7 @@ export default function Experience() {
         inspect={inspect}
         orbitRef={orbitRef}
         zoomRef={zoomRef}
+        panRef={panRef}
       />
       <HalftoneTrail />
 
