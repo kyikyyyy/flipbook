@@ -24,11 +24,12 @@ halaman: cukup edit satu file konten.
   segmen) untuk membuka.
 - **Buku 3D** bersampul biru tua: setelah terbuka, halaman bisa dibalik
   dengan **drag**, **klik/tap**, tombol panah, segmen garis indikator, atau
-  keyboard. Balikan halaman pelan dan terasa fisik (lembaran menekuk mengikuti
+  keyboard. Membalik halaman terasa pelan dan fisik (lembaran menekuk mengikuti
   engsel, ada bayangan dan tebal kertas). Saat buku terbuka, **scroll** mouse
-  (laptop) atau **cubit dua jari** (ponsel) untuk zoom in/out (0,5×–2,4×);
-  saat diperbesar, drag menggeser pandangan (pan) agar tepi halaman
-  terjangkau, sedangkan ketuk tetap membalik halaman.
+  (laptop) atau **cubit dua jari** (ponsel) untuk zoom 0,5×–2,4×; saat zoom
+  ≠ 1× (diperbesar maupun diperkecil), drag menggeser pandangan bebas (pan)
+  ke kanan/kiri/atas/bawah, sedangkan ketuk tetap membalik halaman. Tombol
+  `× · Reset` muncul di HUD saat zoom/pan aktif untuk mengembalikan ke tengah.
 - **Kembali ke pratinjau**: di tampilan terakhir (surat + cover belakang),
   ketuk/klik, geser ke kiri, tombol panah berikutnya, `→`/`Spasi`, atau
   `Home`/segmen pertama akan menutup buku (lembaran balik ke depan) lalu
@@ -77,7 +78,8 @@ Buka http://localhost:3000 (atau `/preview` untuk galeri datar).
 | Setelah dibuka: drag ke kiri (atau klik/tap) | Halaman berikutnya |
 | Setelah dibuka: drag ke kanan | Halaman sebelumnya |
 | Setelah dibuka: scroll mouse / cubit dua jari | Zoom in / out (0,5×–2,4×) |
-| Setelah dibuka & diperbesar: drag | Menggeser pandangan (pan) untuk melihat tepi halaman; ketuk tetap membalik halaman |
+| Setelah dibuka & zoom ≠ 1×: drag | Menggeser pandangan bebas (pan), juga saat zoom out; ketuk tetap membalik halaman |
+| Zoom/pan aktif: tombol `× · Reset` di HUD | Mengembalikan zoom ke 1× dan buku ke tengah |
 | Di cover belakang: klik/tap, drag ke kiri, `→`, atau tombol `›` | Menutup buku dan kembali ke pratinjau buku tertutup |
 | Di spread pertama: drag ke kanan, tombol `‹`, atau `←` | Menutup buku dan kembali ke pratinjau buku tertutup |
 | `→` / `↓` / `PageDown` / `Spasi` | Halaman berikutnya (membuka buku bila masih di pratinjau; menutup bila di cover belakang) |
@@ -88,8 +90,9 @@ Buka http://localhost:3000 (atau `/preview` untuk galeri datar).
 
 Di ponsel: geser untuk memutar buku saat pratinjau, ketuk untuk membuka, lalu
 geser kiri/kanan untuk membalik halaman dan cubit dua jari untuk zoom. Saat
-diperbesar, geser menggeser pandangan; ketuk untuk membalik halaman. Geseran
-pelan yang belum melewati setengah halaman akan kembali ke tempatnya.
+zoom ≠ 1× (diperbesar maupun diperkecil), geser menggeser pandangan; ketuk
+untuk membalik halaman. Geseran pelan yang belum melewati setengah halaman
+akan kembali ke tempatnya.
 
 ## Mengganti foto, teks, dan musik
 
@@ -187,11 +190,15 @@ birthday-scrapbook/
 
 ## Catatan teknis singkat
 
-- **Satu sumber konten**: `content/scrapbook.ts` dirender ke dua tekstur per
-  sisi — `spread` (halaman 1000×2 unit logis) dan `single` (1000 unit logis).
+- **Satu sumber konten**: `content/scrapbook.ts` dirender ke tekstur per sisi
+  — `spread` (halaman 1000×2 unit logis) dan `single` (1000 unit logis).
   Situs utama (`/`) selalu memakai `spread` di semua perangkat, ponsel maupun
   laptop; mode `single` hanya tersisa di `/preview` untuk mengecek varian
   tata letak ponsel lama.
+- **Kualitas HD**: tekstur `spread` dirender 2× di desktop (2000×2856 per
+  sisi) dan 1,5× di perangkat pointer kasar/ponsel (1650×2357) agar hemat
+  memori; DPR kanvas maksimal 2 dan anisotropi 16. `/preview` memakai PNG
+  lossless (bukan JPEG) dan melepas URL blob saat mode diganti.
 - **Pratinjau sebelum dibuka**: selama buku masih tertutup (view 0), drag
   memutar `OrbitState` milik buku (yaw/pitch/roll) dan kamera memakai
   `INSPECT_FIT`. Saat dibuka, orbit kembali halus ke nol dan kamera beralih ke
@@ -203,12 +210,14 @@ birthday-scrapbook/
   secara langsung; saat dilepas, halaman menuntaskan atau membatalkan balikan
   dengan durasi yang proporsional (0,55–1,7 detik, ease `power2.inOut`) —
   tidak ada snap instan.
-- **Zoom & tutup buku**: selama buku terbuka, `zoomRef` (0,5–2,4) dipakai
+- **Zoom, pan & tutup buku**: selama buku terbuka, `zoomRef` (0,5–2,4) dipakai
   `CameraRig` untuk mendekatkan kamera (wheel & pinch menyesuaikan nilainya);
-  `panRef` menggeser titik pandang saat diperbesar, dan drag halaman ikut
-  menyesuaikan skala zoom. Di view terakhir, aksi maju memanggil `closeBook()`
-  → `controller.goTo(0, enterInspect, 0.45)` lalu kembali ke pratinjau
-  berputar dengan orbit, zoom, dan pan direset.
+  saat zoom ≠ 1×, `panRef` menggeser titik pandang bebas (dibatasi agar buku
+  tetap sebagian terlihat), dan drag halaman ikut menyesuaikan skala zoom.
+  Kembali ke 1× memusatkan pan lagi; tombol reset di HUD menyetel keduanya
+  instan. Di view terakhir, aksi maju memanggil `closeBook()` →
+  `controller.goTo(0, enterInspect, 0.45)` lalu kembali ke pratinjau berputar
+  dengan orbit, zoom, dan pan direset.
 - **Kontrol tersembunyi & a11y**: HUD dan gesture baru aktif setelah tekstur
   halaman siap; perubahan halaman diumumkan lewat live region, fokus pindah
   dari tombol NEXT ke wadah buku, dan `prefers-reduced-motion` mematikan

@@ -22,6 +22,7 @@ const MODE = "spread" as const;
 const SPREAD_LABELS = ["FRONT COVER", "SPREAD 01 — SLOW MORNINGS", "SPREAD 02 — US, OUT THERE", "THE LETTER & BACK"];
 const PREVIEW_HINT = "geser untuk memutar buku · ketuk untuk membuka";
 const CLOSE_HINT = "ketuk atau geser untuk menutup buku";
+const ZOOM_HINT = "geser untuk menggeser tampilan · ketuk untuk membalik halaman";
 
 /** Lebar satu halaman di layar (px) — dipakai untuk mengubah drag menjadi progress. */
 function pageWidthPx(zoom: number): number {
@@ -33,7 +34,10 @@ function pageWidthPx(zoom: number): number {
   return (PW / (visibleH * aspect)) * w;
 }
 
-const clampZoom = (z: number) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z));
+const clampZoom = (z: number) => {
+  const c = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z));
+  return Math.abs(c - 1) < 0.015 ? 1 : c;
+};
 
 function Chevron({ dir }: { dir: "left" | "right" }) {
   return (
@@ -48,6 +52,7 @@ export default function Experience() {
   const [enterKey, setEnterKey] = useState(0);
   const [soundOn, setSoundOn] = useState(false);
   const [inspect, setInspect] = useState(true);
+  const [zoomLevel, setZoomLevel] = useState(1);
 
   const controller = useMemo(() => new BookController(), []);
   const { textures, error: textureError } = useBookTextures(MODE);
@@ -165,7 +170,14 @@ export default function Experience() {
     orbitRef.current = { ...ORBIT_START };
     zoomRef.current = 1;
     panRef.current = { x: 0, y: 0 };
+    setZoomLevel(1);
     setInspect(true);
+  }, []);
+
+  const resetView = useCallback(() => {
+    zoomRef.current = 1;
+    panRef.current = { x: 0, y: 0 };
+    setZoomLevel(1);
   }, []);
 
   const openBook = useCallback(() => {
@@ -178,6 +190,8 @@ export default function Experience() {
   const closeBook = useCallback(() => {
     if (stageRef.current !== "book" || inspectRef.current || controller.busy || controller.dragging) return;
     zoomRef.current = 1;
+    panRef.current = { x: 0, y: 0 };
+    setZoomLevel(1);
     controller.goTo(0, enterInspect, 0.45);
   }, [controller, enterInspect]);
 
@@ -297,8 +311,8 @@ export default function Experience() {
         }
         if (first) {
           movedRef.current = false;
-          // Saat diperbesar, drag menggeser pandangan (pan) agar tepi halaman terjangkau.
-          panningRef.current = zoomRef.current > 1.02;
+          // Saat zoom != 1x, drag menggeser pandangan (pan) agar buku bebas dijelajahi.
+          panningRef.current = Math.abs(zoomRef.current - 1) > 0.02;
           if (!panningRef.current) controller.dragBegin();
         }
         if (Math.abs(mx) + Math.abs(my) > 3) movedRef.current = true;
@@ -347,11 +361,15 @@ export default function Experience() {
         if (stageRef.current !== "book" || inspectRef.current) return;
         if (controller.dragging) controller.dragCancel();
         if (first) pinchBaseRef.current = zoomRef.current;
-        zoomRef.current = clampZoom(pinchBaseRef.current * (scale || 1));
+        const next = clampZoom(pinchBaseRef.current * (scale || 1));
+        zoomRef.current = next;
+        setZoomLevel(next);
       },
       onWheel: ({ delta: [, dy] }) => {
         if (stageRef.current !== "book" || inspectRef.current) return;
-        zoomRef.current = clampZoom(zoomRef.current * Math.exp(-dy * 0.0015));
+        const next = clampZoom(zoomRef.current * Math.exp(-dy * 0.0015));
+        zoomRef.current = next;
+        setZoomLevel(next);
       },
     },
     {
@@ -370,12 +388,15 @@ export default function Experience() {
   const showBook = (stage === "leaving" || stage === "book") && ready;
   const showHud = stage === "book" && ready;
   const closing = busy && !inspect && view === 0;
+  const zoomed = Math.abs(zoomLevel - 1) > 0.02;
   const hint =
     showHud && inspect
       ? PREVIEW_HINT
-      : atEnd || closing
-        ? CLOSE_HINT
-        : SCRAPBOOK.intro.hintSpread;
+      : zoomed
+        ? ZOOM_HINT
+        : atEnd || closing
+          ? CLOSE_HINT
+          : SCRAPBOOK.intro.hintSpread;
   const label = SPREAD_LABELS[view] ?? "";
   const dots = Array.from({ length: maxView + 1 }, (_, i) => i);
 
@@ -490,6 +511,16 @@ export default function Experience() {
             ))}
           </div>
           <p className="hud-hint">{hint}</p>
+          {showHud && zoomed && (
+            <button
+              type="button"
+              className="zoom-reset"
+              onClick={resetView}
+              aria-label={`Reset zoom dan posisi buku, zoom saat ini ${zoomLevel.toFixed(1)} kali`}
+            >
+              {zoomLevel.toFixed(1)}× · Reset
+            </button>
+          )}
         </div>
 
         <div className="hud-right">

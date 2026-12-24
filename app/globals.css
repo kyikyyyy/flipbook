@@ -680,6 +680,39 @@ button {
   text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55);
 }
 
+.zoom-reset {
+  pointer-events: auto;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(234, 246, 255, 0.28);
+  background: rgba(8, 30, 50, 0.55);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(234, 246, 255, 0.86);
+  transition:
+    border-color 0.25s ease,
+    background-color 0.25s ease;
+}
+
+.zoom-reset:hover {
+  border-color: var(--sky);
+  background: rgba(8, 30, 50, 0.78);
+}
+
+.zoom-reset:focus-visible {
+  outline: 2px solid var(--sky);
+  outline-offset: 2px;
+}
+
+.zoom-reset:disabled {
+  pointer-events: none;
+}
+
 .hud-date {
   font-family: var(--font-mono);
   font-weight: 700;

@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import SCRAPBOOK from "@/content/scrapbook";
-import { renderAllCanvases } from "@/lib/textures";
+import { renderAllPageBlobs } from "@/lib/textures";
 import { SIDE_ORDER, type RenderMode } from "@/lib/types";
 
 interface PreviewItem {
@@ -17,23 +17,18 @@ export default function PreviewGallery() {
   const [items, setItems] = useState<PreviewItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const canvasesRef = useRef<HTMLCanvasElement[]>([]);
 
   useEffect(() => {
     let cancelled = false;
+    let urls: string[] = [];
     setLoading(true);
     setError(null);
+    setItems([]);
     (async () => {
       try {
-        const canvases = await renderAllCanvases(mode);
+        const blobs = await renderAllPageBlobs(mode);
         if (cancelled) return;
-        let urls: string[];
-        try {
-          urls = canvases.map((c) => c.toDataURL("image/jpeg", 0.9));
-        } catch {
-          urls = canvases.map((c) => c.toDataURL());
-        }
-        canvasesRef.current = canvases;
+        urls = blobs.map((b) => URL.createObjectURL(b));
         setItems(
           SIDE_ORDER.map((side, i) => ({
             side,
@@ -51,21 +46,17 @@ export default function PreviewGallery() {
     })();
     return () => {
       cancelled = true;
+      urls.forEach((u) => URL.revokeObjectURL(u));
     };
   }, [mode]);
 
   const download = (index: number, name: string) => {
-    const canvas = canvasesRef.current[index];
-    if (!canvas) return;
-    canvas.toBlob((blob) => {
-      if (!blob) return;
-      const a = document.createElement("a");
-      const url = URL.createObjectURL(blob);
-      a.href = url;
-      a.download = `${String(index + 1).padStart(2, "0")}-${name}.png`;
-      a.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 2000);
-    }, "image/png");
+    const item = items[index];
+    if (!item) return;
+    const a = document.createElement("a");
+    a.href = item.url;
+    a.download = `${String(index + 1).padStart(2, "0")}-${name}.png`;
+    a.click();
   };
 
   return (

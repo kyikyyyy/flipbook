@@ -171,8 +171,17 @@ export function CameraRig({
     const visibleH = Math.max(fitH, fitW / aspect);
     const visibleW = visibleH * aspect;
     const pan = panRef.current;
-    const maxPanX = Math.max(0, PW - visibleW / 2);
-    const maxPanY = Math.max(0, PH / 2 - visibleH / 2);
+    if (Math.abs(targetZoom - 1) < 0.02) {
+      // Kembali ke 1x: posisi pan pelan-pelan berpusat lagi.
+      const kp = 1 - Math.exp(-delta * 12);
+      pan.x += (0 - pan.x) * kp;
+      pan.y += (0 - pan.y) * kp;
+    }
+    const margin = 0.2;
+    const maxPanX =
+      visibleW >= PW * 2 ? Math.max(0, visibleW / 2 - PW - margin) : Math.max(0, PW - visibleW / 2);
+    const maxPanY =
+      visibleH >= PH ? Math.max(0, visibleH / 2 - PH / 2 - margin) : Math.max(0, PH / 2 - visibleH / 2);
     pan.x = Math.min(maxPanX, Math.max(-maxPanX, pan.x));
     pan.y = Math.min(maxPanY, Math.max(-maxPanY, pan.y));
     const fov = (cam.fov * Math.PI) / 180;

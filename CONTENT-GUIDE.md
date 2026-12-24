@@ -26,10 +26,11 @@ perangkat) dan tampilan satu halaman per sisi (varian ponsel lama).
 1. Buat/salin foto ke folder `public/scrapbook/photos/`.
 2. Nama file: huruf kecil, tanpa spasi (pakai `-` atau `_`), ekstensi
    `.jpg`, `.png`, atau `.webp`. Contoh: `pantai-kita.jpg`.
-3. Ukuran disarankan: sisi terpanjang **1200–1600 px**, ukuran file
-   **di bawah ±500 KB** (kompres dulu di [squoosh.app](https://squoosh.app)
-   kalau perlu). Halaman buku digambar sekitar 1100 px, jadi foto yang lebih
-   besar tidak menambah ketajaman.
+3. Ukuran disarankan: sisi terpanjang **1600–2400 px**, ukuran file
+   **di bawah ±800 KB** (kompres dulu di [squoosh.app](https://squoosh.app)
+   kalau perlu). Halaman buku digambar hingga 2000×2856 px (desktop) dan
+   1650×2357 px (ponsel), jadi foto di bawah 1600 px terlihat kurang tajam
+   saat di-zoom.
 4. **Jangan hapus** `cake.jpg` kalau masih dipakai di halaman surat, kecuali
    ikut diganti.
 

@@ -9,7 +9,7 @@ import * as THREE from "three";
 import SCRAPBOOK from "@/content/scrapbook";
 import { assetUrl } from "./asset";
 import { SIDE_ORDER, type RenderMode } from "./types";
-import { collectPhotoSrcs, renderPageToCanvas, TEXTURE_SIZE } from "./renderPage";
+import { collectPhotoSrcs, renderPageToCanvas } from "./renderPage";
 
 const FONT_SPECS = [
   "600 48px Fraunces Variable",
@@ -61,15 +61,23 @@ export async function loadImages(srcs: string[]): Promise<Map<string, HTMLImageE
   return map;
 }
 
-/** Render semua halaman ke kanvas (untuk /preview atau unduh PNG). */
-export async function renderAllCanvases(mode: RenderMode): Promise<HTMLCanvasElement[]> {
+/** Render semua halaman menjadi PNG lossless (untuk /preview atau unduh). */
+export async function renderAllPageBlobs(mode: RenderMode): Promise<Blob[]> {
   await ensureFonts();
   const images = await loadImages(collectPhotoSrcs(SCRAPBOOK, mode));
-  return SIDE_ORDER.map((_, i) => {
+  const blobs: Blob[] = [];
+  for (let i = 0; i < SIDE_ORDER.length; i++) {
     const c = document.createElement("canvas");
     renderPageToCanvas(c, i, SCRAPBOOK, images, mode);
-    return c;
-  });
+    const blob = await new Promise<Blob>((resolve, reject) => {
+      c.toBlob((b) => (b ? resolve(b) : reject(new Error("Gagal membuat PNG halaman"))), "image/png");
+    });
+    // Lepaskan memori kanvas segera setelah PNG terbentuk.
+    c.width = 0;
+    c.height = 0;
+    blobs.push(blob);
+  }
+  return blobs;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -157,7 +165,7 @@ function makeEndpaperCanvas(): HTMLCanvasElement {
 function makeEndpaperTexture(): THREE.CanvasTexture {
   const t = new THREE.CanvasTexture(makeEndpaperCanvas());
   t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
+  t.anisotropy = 16;
   t.needsUpdate = true;
   return t;
 }
@@ -195,12 +203,15 @@ export function useBookTextures(mode: RenderMode): BookTexturesState {
         await ensureFonts();
         const images = await loadImages(collectPhotoSrcs(SCRAPBOOK, mode));
         if (cancelled) return;
+        // HP memakai 1.5x agar hemat memori; desktop 2x agar teks tajam saat di-zoom.
+        const coarse = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+        const pageScale = mode === "spread" && coarse ? 1.5 : undefined;
         const pages = SIDE_ORDER.map((_, i) => {
           const c = document.createElement("canvas");
-          renderPageToCanvas(c, i, SCRAPBOOK, images, mode);
+          renderPageToCanvas(c, i, SCRAPBOOK, images, mode, pageScale);
           const t = new THREE.CanvasTexture(c);
           t.colorSpace = THREE.SRGBColorSpace;
-          t.anisotropy = 8;
+          t.anisotropy = 16;
           t.minFilter = THREE.LinearMipmapLinearFilter;
           t.magFilter = THREE.LinearFilter;
           t.needsUpdate = true;
