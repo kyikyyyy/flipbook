@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { useGesture } from "@use-gesture/react";
 import gsap from "gsap";
 import { SCRAPBOOK } from "@/content/scrapbook";
+import { assetUrl } from "@/lib/asset";
 import { BookController, viewToSides } from "@/lib/bookController";
 import { useBookTextures } from "@/lib/textures";
 import { CAMERA_FIT, ORBIT_START, PH, PW, ZOOM_MAX, ZOOM_MIN, type OrbitState } from "./Book";
@@ -446,7 +447,7 @@ export default function Experience() {
 
       {stage !== "book" && <Intro copy={SCRAPBOOK.intro} stage={stage} onNext={start} />}
 
-      <audio ref={audioRef} src={SCRAPBOOK.music.src} loop preload="auto" />
+      <audio ref={audioRef} src={assetUrl(SCRAPBOOK.music.src)} loop preload="auto" />
     </main>
   );
 }

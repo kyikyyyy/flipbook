@@ -7,6 +7,7 @@
 import { useEffect, useState } from "react";
 import * as THREE from "three";
 import SCRAPBOOK from "@/content/scrapbook";
+import { assetUrl } from "./asset";
 import { SIDE_ORDER, type RenderMode } from "./types";
 import { collectPhotoSrcs, renderPageToCanvas, TEXTURE_SIZE } from "./renderPage";
 
@@ -51,7 +52,7 @@ export function loadImage(src: string): Promise<HTMLImageElement | null> {
 }
 
 export async function loadImages(srcs: string[]): Promise<Map<string, HTMLImageElement | null>> {
-  const results = await Promise.all(srcs.map((s) => loadImage(s)));
+  const results = await Promise.all(srcs.map((s) => loadImage(assetUrl(s))));
   const map = new Map<string, HTMLImageElement | null>();
   srcs.forEach((s, i) => map.set(s, results[i]));
   return map;

@@ -75,7 +75,8 @@ lalu ganti `src` menjadi:
 ```
 
 `PHOTO` sudah otomatis menunjuk ke `/scrapbook/photos`, jadi cukup tulis nama
-filenya saja setelah garis miring.
+filenya saja setelah garis miring. Prefix `/flipbook` untuk GitHub Pages
+ditambahkan otomatis oleh `lib/asset.ts` (berlaku juga untuk file musik).
 
 **Penting:** kalau mengganti isi foto tetapi memakai **nama file yang sama**
 (mis. `friends.jpg` ditimpa file baru), browser/Vercel bisa masih menampilkan

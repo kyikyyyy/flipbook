@@ -95,6 +95,24 @@ Semua isi ada di:
 Langkah lengkap (bahasa Indonesia, dengan contoh) ada di
 [`CONTENT-GUIDE.md`](./CONTENT-GUIDE.md).
 
+## Deploy ke GitHub Pages
+
+Repo ini sudah dilengkapi workflow `.github/workflows/deploy-pages.yml` yang
+otomatis build statis dan deploy ke GitHub Pages setiap kali push ke `main`.
+
+1. Di GitHub: **Settings → Pages → Build and deployment → Source** pilih
+   **GitHub Actions** (cukup sekali).
+2. Push ke `main` (atau jalankan workflow manual di tab **Actions**).
+3. Situs live di `https://<username>.github.io/flipbook/` (galeri datar di
+   `.../flipbook/preview/`).
+
+Saat workflow build, `GITHUB_PAGES=true` membuat `next.config.ts` memakai
+`output: "export"`, `trailingSlash`, dan `basePath: "/flipbook"`; `lib/asset.ts`
+menambahkan prefix `/flipbook` ke path foto/audio dari `content/scrapbook.ts`.
+Jadi tetap tulis `src: "/scrapbook/..."` seperti biasa — berlaku untuk GitHub
+Pages maupun Vercel/lokal. Build lokal/Vercel tidak terpengaruh (`GITHUB_PAGES`
+tidak di-set).
+
 ## Deploy ke Vercel
 
 Proyek ini adalah aplikasi Next.js standar tanpa server/database, jadi tinggal
