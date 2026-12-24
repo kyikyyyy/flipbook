@@ -1,0 +1,452 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useGesture } from "@use-gesture/react";
+import gsap from "gsap";
+import { SCRAPBOOK } from "@/content/scrapbook";
+import { BookController, viewToSides } from "@/lib/bookController";
+import { useBookTextures } from "@/lib/textures";
+import { CAMERA_FIT, ORBIT_START, PH, PW, ZOOM_MAX, ZOOM_MIN, type OrbitState } from "./Book";
+import BookScene from "./BookScene";
+import HalftoneTrail from "./HalftoneTrail";
+import Intro, { type IntroStage } from "./Intro";
+
+/** Jeda dari klik NEXT sampai intro mulai memudar (ms). */
+const MORPH_TOTAL = 1500;
+/** Lama intro memudar; setelah ini HUD muncul dan buku sudah di tempat. */
+const LEAVE_TOTAL = 900;
+
+/** Semua perangkat memakai buku 3D spread yang sama (ponsel & laptop). */
+const MODE = "spread" as const;
+const SPREAD_LABELS = ["FRONT COVER", "SPREAD 01 — SLOW MORNINGS", "SPREAD 02 — US, OUT THERE", "THE LETTER & BACK"];
+const PREVIEW_HINT = "geser untuk memutar buku · ketuk untuk membuka";
+const CLOSE_HINT = "ketuk atau geser untuk menutup buku";
+
+/** Lebar satu halaman di layar (px) — dipakai untuk mengubah drag menjadi progress. */
+function pageWidthPx(zoom: number): number {
+  const w = window.innerWidth;
+  const h = Math.max(1, window.innerHeight);
+  const aspect = w / h;
+  const fit = CAMERA_FIT.spread;
+  const visibleH = Math.max(fit.h, fit.w / aspect) / Math.max(ZOOM_MIN, zoom);
+  return (PW / (visibleH * aspect)) * w;
+}
+
+const clampZoom = (z: number) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z));
+
+function Chevron({ dir }: { dir: "left" | "right" }) {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {dir === "left" ? <path d="M14.5 5 7.5 12l7 7" /> : <path d="M9.5 5l7 7-7 7" />}
+    </svg>
+  );
+}
+
+export default function Experience() {
+  const [stage, setStage] = useState<IntroStage>("intro");
+  const [enterKey, setEnterKey] = useState(0);
+  const [soundOn, setSoundOn] = useState(false);
+  const [inspect, setInspect] = useState(true);
+
+  const controller = useMemo(() => new BookController(), []);
+  const textures = useBookTextures(MODE);
+
+  const warmthRef = useRef(0);
+  const orbitRef = useRef<OrbitState>({ ...ORBIT_START });
+  const zoomRef = useRef(1);
+  const pinchBaseRef = useRef(1);
+  const inspectRef = useRef(true);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const stageRef = useRef<IntroStage>("intro");
+  const soundOnRef = useRef(false);
+  const startedRef = useRef(false);
+  const timersRef = useRef<number[]>([]);
+
+  const snap = useSyncExternalStore(controller.subscribe, controller.getSnapshot, () => "spread:0:0");
+
+  useEffect(() => {
+    return () => {
+      timersRef.current.forEach((t) => window.clearTimeout(t));
+      timersRef.current = [];
+      controller.destroy();
+    };
+  }, [controller]);
+
+  /* ------------------------------- audio ---------------------------------- */
+  const applySound = useCallback((on: boolean, fade = 0.7) => {
+    const audio = audioRef.current;
+    soundOnRef.current = on;
+    setSoundOn(on);
+    if (!audio) return;
+    gsap.killTweensOf(audio);
+    if (on) {
+      if (!startedRef.current) return;
+      audio
+        .play()
+        .then(() => {
+          gsap.to(audio, { volume: SCRAPBOOK.music.volume, duration: fade, ease: "power1.out" });
+        })
+        .catch(() => {
+          soundOnRef.current = false;
+          setSoundOn(false);
+        });
+    } else {
+      gsap.to(audio, {
+        volume: 0,
+        duration: 0.35,
+        ease: "power1.in",
+        onComplete: () => {
+          audio.pause();
+        },
+      });
+    }
+  }, []);
+
+  /* --------------------------- NEXT → morph → book ------------------------- */
+  const moveStage = useCallback((s: IntroStage) => {
+    stageRef.current = s;
+    setStage(s);
+  }, []);
+
+  const start = useCallback(() => {
+    if (stageRef.current !== "intro") return;
+    startedRef.current = true;
+    moveStage("morph");
+    warmthRef.current = 1;
+    const audio = audioRef.current;
+    if (audio) {
+      audio.volume = 0;
+      try {
+        audio.currentTime = 0;
+      } catch {
+        /* abaikan */
+      }
+    }
+    applySound(true, 2.4);
+
+    timersRef.current.push(
+      window.setTimeout(() => {
+        moveStage("leaving");
+        setEnterKey((k) => k + 1);
+        timersRef.current.push(
+          window.setTimeout(() => {
+            moveStage("book");
+          }, LEAVE_TOTAL),
+        );
+      }, MORPH_TOTAL),
+    );
+  }, [applySound, moveStage]);
+
+  /* -------------------- pratinjau buku tertutup → buka --------------------- */
+  const endInspect = useCallback(() => {
+    if (!inspectRef.current) return;
+    inspectRef.current = false;
+    setInspect(false);
+  }, []);
+
+  const enterInspect = useCallback(() => {
+    inspectRef.current = true;
+    orbitRef.current = { ...ORBIT_START };
+    zoomRef.current = 1;
+    setInspect(true);
+  }, []);
+
+  const openBook = useCallback(() => {
+    if (!inspectRef.current) return;
+    endInspect();
+    controller.go(1);
+  }, [controller, endInspect]);
+
+  /** Balik lagi ke pratinjau buku tertutup (seperti sebelum dibuka). */
+  const closeBook = useCallback(() => {
+    if (inspectRef.current || controller.busy || controller.dragging) return;
+    zoomRef.current = 1;
+    controller.goTo(0, enterInspect, 0.45);
+  }, [controller, enterInspect]);
+
+  const goView = useCallback(
+    (dir: 1 | -1) => {
+      if (inspectRef.current) {
+        if (dir > 0) openBook();
+        return;
+      }
+      if (dir > 0 && controller.view >= controller.maxView) {
+        closeBook();
+        return;
+      }
+      controller.go(dir);
+    },
+    [controller, openBook, closeBook],
+  );
+
+  const jumpTo = useCallback(
+    (target: number) => {
+      if (inspectRef.current) {
+        if (target <= 0) return;
+        endInspect();
+        controller.goTo(target);
+        return;
+      }
+      if (target === 0) {
+        closeBook();
+        return;
+      }
+      controller.goTo(target);
+    },
+    [controller, closeBook, endInspect],
+  );
+
+  /* ------------------------------ keyboard -------------------------------- */
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (stageRef.current !== "book") return;
+      switch (e.key) {
+        case "ArrowRight":
+        case "ArrowDown":
+        case "PageDown":
+        case " ":
+          e.preventDefault();
+          goView(1);
+          break;
+        case "ArrowLeft":
+        case "ArrowUp":
+        case "PageUp":
+          e.preventDefault();
+          goView(-1);
+          break;
+        case "Home":
+          jumpTo(0);
+          break;
+        case "End":
+          jumpTo(controller.maxView);
+          break;
+        case "m":
+        case "M":
+          applySound(!soundOnRef.current);
+          break;
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [applySound, controller, goView, jumpTo]);
+
+  /* -------------------------- drag / pinch / zoom -------------------------- */
+  const movedRef = useRef(false);
+  const blockedRef = useRef(false);
+  const bind = useGesture(
+    {
+      onDrag: ({
+        first,
+        last,
+        movement: [mx, my],
+        delta: [ddx, ddy],
+        velocity: [vx],
+        direction: [dirX],
+        touches,
+        pinching,
+      }) => {
+        if (stageRef.current !== "book") return;
+        if (first) blockedRef.current = false;
+        // Dua jari = cubit untuk zoom; jangan dianggap drag halaman / rotasi.
+        if (pinching || touches > 1) {
+          blockedRef.current = true;
+          if (controller.dragging) controller.dragCancel();
+          movedRef.current = true;
+          return;
+        }
+        if (blockedRef.current) return;
+        if (inspectRef.current) {
+          if (first) movedRef.current = false;
+          if (Math.abs(mx) + Math.abs(my) > 3) movedRef.current = true;
+          if (movedRef.current) {
+            const o = orbitRef.current;
+            o.yaw += (ddx || 0) * 0.009;
+            o.pitch = Math.max(-1.1, Math.min(1.1, o.pitch + (ddy || 0) * 0.007));
+          }
+          if (last && !movedRef.current) openBook();
+          return;
+        }
+        if (first) {
+          movedRef.current = false;
+          controller.dragBegin();
+        }
+        if (Math.abs(mx) > 3) movedRef.current = true;
+        if (controller.dragging) {
+          controller.dragMove(mx, pageWidthPx(zoomRef.current) * 0.8);
+        }
+        if (!last) return;
+        if (controller.dragging) {
+          if (!movedRef.current) {
+            // tap / klik singkat → halaman berikutnya (atau tutup di cover belakang)
+            controller.dragCancel();
+            if (controller.view >= controller.maxView) closeBook();
+            else controller.go(1);
+          } else {
+            const signedVx = (vx || 0) * (dirX || (mx < 0 ? -1 : 1));
+            controller.dragEnd(signedVx);
+          }
+        } else if (movedRef.current && mx < -20 && controller.view >= controller.maxView) {
+          // Geser ke kiri di cover belakang → kembali ke pratinjau buku tertutup.
+          closeBook();
+        }
+      },
+      onPinch: ({ first, offset: [scale] }) => {
+        blockedRef.current = true;
+        if (stageRef.current !== "book" || inspectRef.current) return;
+        if (controller.dragging) controller.dragCancel();
+        // `offset` pinch kumulatif antar-gestur, jadi normalisasi dari event pertama.
+        if (first) pinchBaseRef.current = zoomRef.current / (scale || 1);
+        zoomRef.current = clampZoom(pinchBaseRef.current * scale);
+      },
+      onWheel: ({ delta: [, dy] }) => {
+        if (stageRef.current !== "book" || inspectRef.current) return;
+        zoomRef.current = clampZoom(zoomRef.current * Math.exp(-dy * 0.0015));
+      },
+    },
+    {
+      drag: { pointer: { touch: true }, filterTaps: false },
+      pinch: { pointer: { touch: true }, pinchOnWheel: false, scaleBounds: { min: 0.1, max: 10 } },
+      // `touch-action: none` pada .gesture-layer + .experience overflow hidden
+      // sudah mencegah scroll; jangan panggil preventDefault di listener passive.
+    },
+  );
+
+  /* --------------------------------- render -------------------------------- */
+  const view = controller.view;
+  const busy = controller.busy;
+  const maxView = controller.maxView;
+  const atEnd = !inspect && view >= maxView;
+  const showBook = stage === "leaving" || stage === "book";
+  const showHud = stage === "book";
+  const closing = busy && !inspect && view === 0;
+  const hint =
+    showHud && inspect
+      ? PREVIEW_HINT
+      : atEnd || closing
+        ? CLOSE_HINT
+        : SCRAPBOOK.intro.hintSpread;
+  const label = SPREAD_LABELS[view] ?? "";
+  const dots = Array.from({ length: maxView + 1 }, (_, i) => i);
+
+  return (
+    <main className="experience" data-stage={stage} data-mode={MODE} data-snap={snap}>
+      <BookScene
+        controller={controller}
+        textures={textures}
+        mode={MODE}
+        showBook={showBook}
+        enterKey={enterKey}
+        warmthRef={warmthRef}
+        inspect={inspect}
+        orbitRef={orbitRef}
+        zoomRef={zoomRef}
+      />
+      <HalftoneTrail />
+
+      {showBook && <div {...bind()} className="gesture-layer" aria-hidden="true" />}
+
+      {/* ------------------------------- HUD ------------------------------- */}
+      <header className={`hud hud-top ${showHud ? "is-on" : ""}`}>
+        <div className="hud-brand">
+          <span className="hud-brand-dot" aria-hidden="true" />
+          <span>{SCRAPBOOK.intro.bookBrand}</span>
+          <span className="hud-brand-sep" aria-hidden="true">
+            /
+          </span>
+          <span className="hud-brand-sub">2009 — 2027</span>
+        </div>
+        <button
+          type="button"
+          className={`sound-btn ${soundOn ? "is-on" : ""}`}
+          onClick={() => applySound(!soundOnRef.current)}
+          aria-pressed={soundOn}
+          aria-label={soundOn ? "Matikan musik" : "Nyalakan musik"}
+          tabIndex={showHud ? 0 : -1}
+        >
+          <span className="sound-bars" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+            <i />
+          </span>
+          <span className="sound-label">{soundOn ? "SOUND ON" : "SOUND OFF"}</span>
+        </button>
+      </header>
+
+      <button
+        type="button"
+        className={`nav-side nav-prev ${showHud ? "is-on" : ""}`}
+        onClick={() => goView(-1)}
+        disabled={!showHud || view <= 0 || busy}
+        aria-label="Halaman sebelumnya"
+        tabIndex={showHud ? 0 : -1}
+      >
+        <Chevron dir="left" />
+      </button>
+      <button
+        type="button"
+        className={`nav-side nav-next ${showHud ? "is-on" : ""}`}
+        onClick={() => goView(1)}
+        disabled={!showHud || busy}
+        aria-label={atEnd ? "Tutup buku" : "Halaman berikutnya"}
+        tabIndex={showHud ? 0 : -1}
+      >
+        <Chevron dir="right" />
+      </button>
+
+      <footer className={`hud hud-bottom ${showHud ? "is-on" : ""}`}>
+        <div className="hud-left">
+          <div className="hud-label">
+            <span className="hud-label-index">{String(Math.min(view + 1, 18)).padStart(2, "0")}</span>
+            <span className="hud-label-text">{label}</span>
+          </div>
+          <button
+            type="button"
+            className="hud-mnav hud-mnav-prev"
+            onClick={() => goView(-1)}
+            disabled={!showHud || view <= 0 || busy}
+            aria-label="Halaman sebelumnya"
+            tabIndex={showHud ? 0 : -1}
+          >
+            <Chevron dir="left" />
+          </button>
+        </div>
+
+        <div className="hud-center">
+          <div className="hud-dots" role="group" aria-label="Posisi halaman">
+            {dots.map((i) => (
+              <button
+                key={i}
+                type="button"
+                className={`hud-dot ${i === view ? "is-active" : ""}`}
+                onClick={() => jumpTo(i)}
+                aria-label={`Ke tampilan ${i + 1} dari ${dots.length}`}
+                aria-current={i === view}
+                tabIndex={showHud ? 0 : -1}
+              />
+            ))}
+          </div>
+          <p className="hud-hint">{hint}</p>
+        </div>
+
+        <div className="hud-right">
+          <span className="hud-date">20 · 01 · 2027</span>
+          <button
+            type="button"
+            className="hud-mnav hud-mnav-next"
+            onClick={() => goView(1)}
+            disabled={!showHud || busy}
+            aria-label={atEnd ? "Tutup buku" : "Halaman berikutnya"}
+            tabIndex={showHud ? 0 : -1}
+          >
+            <Chevron dir="right" />
+          </button>
+        </div>
+      </footer>
+
+      {stage !== "book" && <Intro copy={SCRAPBOOK.intro} stage={stage} onNext={start} />}
+
+      <audio ref={audioRef} src={SCRAPBOOK.music.src} loop preload="auto" />
+    </main>
+  );
+}
