@@ -1353,7 +1353,9 @@ export function renderPageToCanvas(
   const size = TEXTURE_SIZE[mode];
   if (canvas.width !== size.w) canvas.width = size.w;
   if (canvas.height !== size.h) canvas.height = size.h;
-  const ctx = canvas.getContext("2d");
+  // Kanvas software (CPU): kanvas GPU Chrome Android bisa dieviksi di tengah render
+  // sehingga isi yang sudah digambar hilang dan tekstur hanya berisi sisa elemen terakhir.
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) throw new Error("2D canvas context unavailable");
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, size.w, size.h);

@@ -199,8 +199,11 @@ birthday-scrapbook/
   sisi) dan `single` 0,82× (820×1171). Percobaan HD (2×/1,5×) memicu halaman
   hitam di Chrome Android kelas menengah, jadi tekstur, anisotropi (8), dan
   DPR kanvas (maks 1,5 di ponsel, 2 di desktop) dijaga tetap ringan.
-  `/preview` memakai PNG lossless (bukan JPEG) dan melepas URL blob saat
-  mode diganti.
+  Halaman digambar di kanvas software (`willReadFrequently`) dan dicek
+  kelengkapannya di 9 titik kertas (render ulang sekali bila ada yang hilang),
+  karena kanvas GPU Chrome Android bisa kehilangan isi yang sudah digambar di
+  tengah render tanpa error. `/preview` memakai PNG lossless (bukan JPEG) dan
+  melepas URL blob saat mode diganti.
 - **Pratinjau sebelum dibuka**: selama buku masih tertutup (view 0), drag
   memutar `OrbitState` milik buku (yaw/pitch/roll) dan kamera memakai
   `INSPECT_FIT`. Saat dibuka, orbit kembali halus ke nol dan kamera beralih ke

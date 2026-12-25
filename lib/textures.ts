@@ -61,14 +61,13 @@ export async function loadImages(srcs: string[]): Promise<Map<string, HTMLImageE
   return map;
 }
 
-/** Render semua halaman menjadi PNG lossless (untuk /preview atau unduh). */
+/** Render 7 halaman ke PNG lossless (untuk /preview atau unduh). */
 export async function renderAllPageBlobs(mode: RenderMode): Promise<Blob[]> {
   await ensureFonts();
   const images = await loadImages(collectPhotoSrcs(SCRAPBOOK, mode));
   const blobs: Blob[] = [];
   for (let i = 0; i < SIDE_ORDER.length; i++) {
-    const c = document.createElement("canvas");
-    renderPageToCanvas(c, i, SCRAPBOOK, images, mode);
+    const c = renderPageCanvas(i, images, mode);
     const blob = await new Promise<Blob>((resolve, reject) => {
       c.toBlob((b) => (b ? resolve(b) : reject(new Error("Gagal membuat PNG halaman"))), "image/png");
     });
@@ -78,6 +77,44 @@ export async function renderAllPageBlobs(mode: RenderMode): Promise<Blob[]> {
     blobs.push(blob);
   }
   return blobs;
+}
+
+/** Titik sampel kertas: halaman lengkap selalu opak di semua titik ini. */
+const PAPER_PROBES: [number, number][] = [
+  [0.02, 0.02],
+  [0.98, 0.02],
+  [0.02, 0.98],
+  [0.98, 0.98],
+  [0.5, 0.02],
+  [0.5, 0.5],
+  [0.5, 0.98],
+  [0.02, 0.5],
+  [0.98, 0.5],
+];
+
+function pageIsComplete(canvas: HTMLCanvasElement): boolean {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return false;
+  return PAPER_PROBES.every(([fx, fy]) => {
+    const x = Math.min(canvas.width - 1, Math.floor(fx * canvas.width));
+    const y = Math.min(canvas.height - 1, Math.floor(fy * canvas.height));
+    return ctx.getImageData(x, y, 1, 1).data[3] === 255;
+  });
+}
+
+/** Render satu sisi; ulangi sekali bila kertas hilang sebagian (kanvas direset browser). */
+function renderPageCanvas(
+  index: number,
+  images: Map<string, HTMLImageElement | null>,
+  mode: RenderMode,
+): HTMLCanvasElement {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const c = document.createElement("canvas");
+    renderPageToCanvas(c, index, SCRAPBOOK, images, mode);
+    if (pageIsComplete(c)) return c;
+    console.warn(`[scrapbook] halaman ${index + 1} tidak lengkap, render ulang`);
+  }
+  throw new Error(`Halaman ${index + 1} gagal dirender lengkap`);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -91,7 +128,7 @@ function makeEndpaperCanvas(): HTMLCanvasElement {
   const c = document.createElement("canvas");
   c.width = Math.round(W * scale);
   c.height = Math.round(H * scale);
-  const ctx = c.getContext("2d")!;
+  const ctx = c.getContext("2d", { willReadFrequently: true })!;
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
 
   const g = ctx.createLinearGradient(0, 0, W, H);
@@ -205,8 +242,7 @@ export function useBookTextures(mode: RenderMode): BookTexturesState {
         if (cancelled) return;
         // Kualitas tekstur sengaja tetap seperti sebelum HD (1.1x) agar aman di GPU ponsel.
         const pages = SIDE_ORDER.map((_, i) => {
-          const c = document.createElement("canvas");
-          renderPageToCanvas(c, i, SCRAPBOOK, images, mode);
+          const c = renderPageCanvas(i, images, mode);
           const t = new THREE.CanvasTexture(c);
           t.colorSpace = THREE.SRGBColorSpace;
           t.anisotropy = 8;
