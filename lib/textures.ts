@@ -216,14 +216,24 @@ export function useBookTextures(mode: RenderMode): BookTexturesState {
         // HP 1.1x: 1.5x bikin canvas GPU terlalu besar dan sebagian halaman hilang di Chrome Android.
         const coarse = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
         const pageScale = mode === "spread" && coarse ? 1.1 : undefined;
-        const pages = SIDE_ORDER.map((_, i) => {
-          let c = document.createElement("canvas");
+        const canvases = SIDE_ORDER.map((_, i) => {
+          const c = document.createElement("canvas");
           renderPageToCanvas(c, i, SCRAPBOOK, images, mode, pageScale);
-          if (coarse && !pageIsOpaque(c)) {
+          return c;
+        });
+        if (coarse) {
+          // Canvas GPU bisa dieviksi setelah halaman lain dialokasikan; cek setelah semua dirender.
+          canvases.forEach((c, i) => {
+            if (pageIsOpaque(c)) return;
             console.warn(`[scrapbook] halaman ${i + 1} tidak lengkap, render ulang di canvas CPU`);
-            c = document.createElement("canvas");
-            renderPageToCanvas(c, i, SCRAPBOOK, images, mode, pageScale, { willReadFrequently: true });
-          }
+            c.width = 0;
+            c.height = 0;
+            const cpu = document.createElement("canvas");
+            renderPageToCanvas(cpu, i, SCRAPBOOK, images, mode, pageScale, { willReadFrequently: true });
+            canvases[i] = cpu;
+          });
+        }
+        const pages = canvases.map((c) => {
           const t = new THREE.CanvasTexture(c);
           t.colorSpace = THREE.SRGBColorSpace;
           t.anisotropy = 16;
