@@ -1,7 +1,7 @@
 "use client";
 
 import { Canvas } from "@react-three/fiber";
-import { Component, type ReactNode, type RefObject } from "react";
+import { Component, useMemo, type ReactNode, type RefObject } from "react";
 import { assetUrl } from "@/lib/asset";
 import type { BookController } from "@/lib/bookController";
 import type { BookTextures } from "@/lib/textures";
@@ -63,12 +63,16 @@ export default function BookScene({
   panRef,
 }: BookSceneProps) {
   const ready = !!textures && textures.mode === mode;
+  const dpr = useMemo<[number, number]>(() => {
+    const coarse = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+    return [1, coarse ? 1.5 : 2];
+  }, []);
   return (
     <SceneBoundary>
       <div className="scene-layer" aria-hidden="true">
         <Canvas
           flat
-          dpr={[1, 2]}
+          dpr={dpr}
           gl={{ antialias: true, alpha: false }}
           camera={{ fov: 30, near: 0.1, far: 80, position: [0, 0, 6] }}
         >

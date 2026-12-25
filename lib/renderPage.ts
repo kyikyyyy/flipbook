@@ -1327,8 +1327,8 @@ function drawFolio(ctx: CanvasRenderingContext2D, folio: string, dark: boolean) 
 
 /** Logical canvas size for each mode (multiply by 1 for page units). */
 export const TEXTURE_SIZE: Record<RenderMode, { w: number; h: number; scale: number }> = {
-  spread: { w: PAGE_W * 2, h: PAGE_H * 2, scale: 2 },
-  single: { w: Math.round(PAGE_W * 1.5), h: Math.round(PAGE_H * 1.5), scale: 1.5 },
+  spread: { w: 1100, h: 1571, scale: 1.1 },
+  single: { w: 820, h: 1171, scale: 0.82 },
 };
 
 /** All photo URLs used by the given mode (for preloading). */
@@ -1349,17 +1349,11 @@ export function renderPageToCanvas(
   content: ScrapbookContent,
   images: Map<string, HTMLImageElement | null>,
   mode: RenderMode,
-  scaleOverride?: number,
-  ctxOptions?: CanvasRenderingContext2DSettings,
 ) {
-  const base = TEXTURE_SIZE[mode];
-  const size =
-    scaleOverride && scaleOverride !== base.scale
-      ? { w: Math.round(PAGE_W * scaleOverride), h: Math.round(PAGE_H * scaleOverride), scale: scaleOverride }
-      : base;
+  const size = TEXTURE_SIZE[mode];
   if (canvas.width !== size.w) canvas.width = size.w;
   if (canvas.height !== size.h) canvas.height = size.h;
-  const ctx = canvas.getContext("2d", ctxOptions);
+  const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("2D canvas context unavailable");
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, size.w, size.h);

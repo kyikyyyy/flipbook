@@ -195,10 +195,10 @@ birthday-scrapbook/
   Situs utama (`/`) selalu memakai `spread` di semua perangkat, ponsel maupun
   laptop; mode `single` hanya tersisa di `/preview` untuk mengecek varian
   tata letak ponsel lama.
-- **Kualitas HD**: tekstur `spread` dirender 2× di desktop (2000×2856 per
-  sisi) dan 1,1× di perangkat pointer kasar/ponsel (1100×1571) agar canvas
-  GPU tetap kecil; halaman ponsel dicek opasitasnya dan dirender ulang di
-  canvas CPU bila sempat kosong. DPR kanvas maksimal 2 dan anisotropi 16.
+- **Resolusi tekstur aman ponsel**: `spread` dirender 1,1× (1100×1571 per
+  sisi) dan `single` 0,82× (820×1171). Percobaan HD (2×/1,5×) memicu halaman
+  hitam di Chrome Android kelas menengah, jadi tekstur, anisotropi (8), dan
+  DPR kanvas (maks 1,5 di ponsel, 2 di desktop) dijaga tetap ringan.
   `/preview` memakai PNG lossless (bukan JPEG) dan melepas URL blob saat
   mode diganti.
 - **Pratinjau sebelum dibuka**: selama buku masih tertutup (view 0), drag
