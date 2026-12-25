@@ -196,9 +196,11 @@ birthday-scrapbook/
   laptop; mode `single` hanya tersisa di `/preview` untuk mengecek varian
   tata letak ponsel lama.
 - **Kualitas HD**: tekstur `spread` dirender 2× di desktop (2000×2856 per
-  sisi) dan 1,5× di perangkat pointer kasar/ponsel (1650×2357) agar hemat
-  memori; DPR kanvas maksimal 2 dan anisotropi 16. `/preview` memakai PNG
-  lossless (bukan JPEG) dan melepas URL blob saat mode diganti.
+  sisi) dan 1,1× di perangkat pointer kasar/ponsel (1100×1571) agar canvas
+  GPU tetap kecil; halaman ponsel dicek opasitasnya dan dirender ulang di
+  canvas CPU bila sempat kosong. DPR kanvas maksimal 2 dan anisotropi 16.
+  `/preview` memakai PNG lossless (bukan JPEG) dan melepas URL blob saat
+  mode diganti.
 - **Pratinjau sebelum dibuka**: selama buku masih tertutup (view 0), drag
   memutar `OrbitState` milik buku (yaw/pitch/roll) dan kamera memakai
   `INSPECT_FIT`. Saat dibuka, orbit kembali halus ke nol dan kamera beralih ke

@@ -186,6 +186,16 @@ export interface BookTexturesState {
   error: string | null;
 }
 
+/** Canvas GPU yang dieviksi Chrome Android bisa kehilangan isi; kertas (4,4) harus opak. */
+function pageIsOpaque(canvas: HTMLCanvasElement): boolean {
+  try {
+    const ctx = canvas.getContext("2d");
+    return !!ctx && ctx.getImageData(4, 4, 1, 1).data[3] === 255;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Mengembalikan tekstur untuk `mode` yang diminta. Saat mode berubah, tekstur
  * lama tetap dikembalikan sampai tekstur baru selesai dibuat (pemanggil bisa
@@ -203,12 +213,17 @@ export function useBookTextures(mode: RenderMode): BookTexturesState {
         await ensureFonts();
         const images = await loadImages(collectPhotoSrcs(SCRAPBOOK, mode));
         if (cancelled) return;
-        // HP memakai 1.5x agar hemat memori; desktop 2x agar teks tajam saat di-zoom.
+        // HP 1.1x: 1.5x bikin canvas GPU terlalu besar dan sebagian halaman hilang di Chrome Android.
         const coarse = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
-        const pageScale = mode === "spread" && coarse ? 1.5 : undefined;
+        const pageScale = mode === "spread" && coarse ? 1.1 : undefined;
         const pages = SIDE_ORDER.map((_, i) => {
-          const c = document.createElement("canvas");
+          let c = document.createElement("canvas");
           renderPageToCanvas(c, i, SCRAPBOOK, images, mode, pageScale);
+          if (coarse && !pageIsOpaque(c)) {
+            console.warn(`[scrapbook] halaman ${i + 1} tidak lengkap, render ulang di canvas CPU`);
+            c = document.createElement("canvas");
+            renderPageToCanvas(c, i, SCRAPBOOK, images, mode, pageScale, { willReadFrequently: true });
+          }
           const t = new THREE.CanvasTexture(c);
           t.colorSpace = THREE.SRGBColorSpace;
           t.anisotropy = 16;

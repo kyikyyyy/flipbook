@@ -29,7 +29,7 @@ perangkat) dan tampilan satu halaman per sisi (varian ponsel lama).
 3. Ukuran disarankan: sisi terpanjang **1600–2400 px**, ukuran file
    **di bawah ±800 KB** (kompres dulu di [squoosh.app](https://squoosh.app)
    kalau perlu). Halaman buku digambar hingga 2000×2856 px (desktop) dan
-   1650×2357 px (ponsel), jadi foto di bawah 1600 px terlihat kurang tajam
+   1100×1571 px (ponsel), jadi foto di bawah 1600 px terlihat kurang tajam
    saat di-zoom.
 4. **Jangan hapus** `cake.jpg` kalau masih dipakai di halaman surat, kecuali
    ikut diganti.

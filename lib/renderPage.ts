@@ -1350,6 +1350,7 @@ export function renderPageToCanvas(
   images: Map<string, HTMLImageElement | null>,
   mode: RenderMode,
   scaleOverride?: number,
+  ctxOptions?: CanvasRenderingContext2DSettings,
 ) {
   const base = TEXTURE_SIZE[mode];
   const size =
@@ -1358,7 +1359,7 @@ export function renderPageToCanvas(
       : base;
   if (canvas.width !== size.w) canvas.width = size.w;
   if (canvas.height !== size.h) canvas.height = size.h;
-  const ctx = canvas.getContext("2d");
+  const ctx = canvas.getContext("2d", ctxOptions);
   if (!ctx) throw new Error("2D canvas context unavailable");
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, size.w, size.h);
