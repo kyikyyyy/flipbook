@@ -436,8 +436,18 @@ export function BookRig({ controller, textures, mode, enterKey, inspect, orbitRe
     }
   });
 
+  // Pose awal animasi masuk dipasang langsung di JSX: kalau baru di-set di
+  // useEffect, frame pertama sempat menampilkan buku di posisi akhir.
+  const enterPose = reduced
+    ? { position: [0, 0, 0] as [number, number, number], rotation: [0, 0, 0] as [number, number, number], scale: 1 }
+    : {
+        position: [0, -5.4, 2.6] as [number, number, number],
+        rotation: [0.5, 0, -0.12] as [number, number, number],
+        scale: 0.84,
+      };
+
   return (
-    <group ref={wrap}>
+    <group ref={wrap} position={enterPose.position} rotation={enterPose.rotation} scale={enterPose.scale}>
       <group ref={orbit}>
         <group ref={offset}>
           <group ref={float}>

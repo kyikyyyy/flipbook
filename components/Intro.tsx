@@ -105,7 +105,7 @@ export default function Intro({ copy, stage, onNext }: IntroProps) {
     tl.to(subRef.current, { autoAlpha: 0, y: -10, duration: 0.28, ease: "power2.in" }, 0.32);
     tl.add(() => {
       if (subRef.current) subRef.current.textContent = copy.subtitleAfter;
-    });
+    }, 0.62);
     tl.fromTo(
       subRef.current,
       { autoAlpha: 0, y: 12 },
