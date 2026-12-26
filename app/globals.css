@@ -170,7 +170,10 @@ button {
   line-height: 0.98;
   letter-spacing: -0.025em;
   color: var(--cream);
-  text-shadow: 0 26px 70px rgba(0, 0, 0, 0.5);
+  text-shadow:
+    0 2px 0 rgba(3, 16, 30, 0.6),
+    0 14px 30px rgba(0, 0, 0, 0.55),
+    0 34px 80px rgba(0, 0, 0, 0.45);
 }
 
 .title-layer {
@@ -194,6 +197,10 @@ button {
   font-style: italic;
   font-weight: 600;
   color: var(--sky);
+  text-shadow:
+    0 2px 0 rgba(3, 16, 30, 0.5),
+    0 14px 30px rgba(0, 0, 0, 0.5),
+    0 0 38px rgba(123, 211, 255, 0.35);
 }
 
 .ch {
