@@ -98,7 +98,9 @@ function pageIsComplete(canvas: HTMLCanvasElement): boolean {
   return PAPER_PROBES.every(([fx, fy]) => {
     const x = Math.min(canvas.width - 1, Math.floor(fx * canvas.width));
     const y = Math.min(canvas.height - 1, Math.floor(fy * canvas.height));
-    return ctx.getImageData(x, y, 1, 1).data[3] === 255;
+    const [r, g, b, a] = ctx.getImageData(x, y, 1, 1).data;
+    // Cek warna juga, bukan cuma alpha: reset kanvas bisa menyisakan hitam opak.
+    return a === 255 && r + g + b > 60;
   });
 }
 

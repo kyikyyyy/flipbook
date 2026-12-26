@@ -136,7 +136,7 @@ const p1: PageSpec = {
     }),
 
     photo({
-      src: `${PHOTO}/breakfast.jpg`,
+      src: `${PHOTO}/coffee.jpg`,
       x: 80,
       y: 716,
       w: 288,
