@@ -584,7 +584,7 @@ const back: PageSpec = {
 
 export const SCRAPBOOK: ScrapbookContent = {
   intro: {
-    eyebrowLeft: "Happy Birthday Kiyya!",
+    eyebrowLeft: "Happy Birthday!",
     eyebrowRight: "2009 — 2027",
     counterTarget: 18,
     counterLabel: "Years",
@@ -593,7 +593,7 @@ export const SCRAPBOOK: ScrapbookContent = {
     subtitle: "Twenty January, two thousand twenty-seven. A little book of things worth keeping.",
     subtitleAfter: "Eighteen years of you, and a whole book of little things worth keeping. Turn the page when you're ready.",
     nextLabel: "NEXT",
-    bookBrand: "Happy Birthday Kiyya!",
+    bookBrand: "Happy Birthday!",
     hintSpread: "klik atau geser halaman untuk membalik",
     hintSingle: "geser untuk membalik halaman",
   },
