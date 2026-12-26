@@ -2,10 +2,9 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import "@fontsource-variable/fraunces/full.css";
 import "@fontsource-variable/fraunces/full-italic.css";
-import "@fontsource/space-mono/400.css";
-import "@fontsource/space-mono/700.css";
-import "@fontsource/caveat/600.css";
-import "@fontsource/caveat/700.css";
+import "@fontsource-variable/plus-jakarta-sans";
+import "@fontsource/kalam/latin-400.css";
+import "@fontsource/kalam/latin-700.css";
 import "./globals.css";
 
 export const metadata: Metadata = {

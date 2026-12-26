@@ -9,8 +9,8 @@
   --deep: #1a4d78;
   --paper: #f4fbff;
   --font-display: "Fraunces Variable", Georgia, "Times New Roman", serif;
-  --font-mono: "Space Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
-  --font-hand: "Caveat", "Segoe Script", cursive;
+  --font-mono: "Plus Jakarta Sans Variable", "Segoe UI", system-ui, sans-serif;
+  --font-hand: "Kalam", "Segoe Print", cursive;
   --pad-x: clamp(18px, 3vw, 44px);
 }
 

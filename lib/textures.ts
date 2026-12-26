@@ -16,10 +16,10 @@ const FONT_SPECS = [
   "italic 600 48px Fraunces Variable",
   "700 48px Fraunces Variable",
   "italic 700 48px Fraunces Variable",
-  "600 48px Caveat",
-  "700 48px Caveat",
-  "400 48px Space Mono",
-  "700 48px Space Mono",
+  "400 48px Kalam",
+  "700 48px Kalam",
+  "400 48px Plus Jakarta Sans Variable",
+  "700 48px Plus Jakarta Sans Variable",
 ];
 
 const SAMPLE = "AaBbKkQq0189—…&?!";

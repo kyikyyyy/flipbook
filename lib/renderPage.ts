@@ -5,7 +5,7 @@
  *
  * Palette: sky-blue paper, deep navy ink, cerulean covers, sky + azure accents.
  * The legacy color keys in content/scrapbook.ts map onto the sky-blue palette.
- * Type: Fraunces (display), Caveat (handwriting), Space Mono (labels).
+ * Type: Fraunces (display), Kalam (handwriting), Plus Jakarta Sans (labels).
  */
 import {
   PAGE_H,
@@ -40,19 +40,19 @@ const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 export const FONT_FAMILIES: Record<FontKey, string> = {
   display: "Fraunces Variable",
-  hand: "Caveat",
-  mono: "Space Mono",
+  hand: "Kalam",
+  mono: "Plus Jakarta Sans Variable",
 };
 
 const FONT_FALLBACK: Record<FontKey, string> = {
   display: "Georgia, 'Times New Roman', serif",
-  hand: "'Segoe Script', cursive",
-  mono: "ui-monospace, Menlo, monospace",
+  hand: "'Segoe Print', 'Comic Sans MS', cursive",
+  mono: "'Segoe UI', system-ui, sans-serif",
 };
 
 const DEFAULT_WEIGHT: Record<FontKey, number> = {
   display: 600,
-  hand: 600,
+  hand: 400,
   mono: 400,
 };
 
@@ -629,7 +629,7 @@ function drawPhoto(
 
 function drawText(ctx: CanvasRenderingContext2D, el: TextEl, offsetX: number) {
   const font = el.font ?? "hand";
-  const size = el.size ?? 46;
+  let size = el.size ?? 46;
   const text = el.text;
   ctx.save();
   ctx.globalAlpha = el.opacity ?? 1;
@@ -637,19 +637,26 @@ function drawText(ctx: CanvasRenderingContext2D, el: TextEl, offsetX: number) {
   setLetterSpacing(ctx, el.letterSpacing ?? 0);
 
   const lines = el.w ? wrapLines(ctx, text, el.w) : text.split("\n");
-  const widths = lines.map((l) => ctx.measureText(l).width);
-  const maxW = Math.max(1, ...widths);
+  let widths = lines.map((l) => ctx.measureText(l).width);
+  let maxW = Math.max(1, ...widths);
+  const x = el.x - offsetX;
+  const y = el.y;
+  const align = el.align ?? "left";
+  // Teks satu baris tanpa `w` tidak dibungkus; kecilkan hurufnya agar tidak keluar halaman.
+  if (!el.w && align !== "center" && x + maxW > PAGE_W - 48) {
+    size = Math.max(18, (size * (PAGE_W - 48 - x)) / maxW);
+    setFont(ctx, font, size, el.weight, el.italic);
+    widths = lines.map((l) => ctx.measureText(l).width);
+    maxW = Math.max(1, ...widths);
+  }
   const boxW = el.w ?? maxW;
   const lineH = size * (el.lineHeight ?? DEFAULT_LINE_HEIGHT[font]);
   const boxH = lineH * lines.length;
-  const x = el.x - offsetX;
-  const y = el.y;
 
   ctx.translate(x + boxW / 2, y + boxH / 2);
   ctx.rotate(rad(el.rotate ?? 0));
   ctx.translate(-(x + boxW / 2), -(y + boxH / 2));
 
-  const align = el.align ?? "left";
   ctx.textBaseline = "top";
   ctx.textAlign = "left";
   ctx.fillStyle = color(el.color, INK);

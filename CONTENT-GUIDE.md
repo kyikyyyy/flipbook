@@ -95,7 +95,7 @@ src: `${PHOTO}/friends.jpg?v=2`,
 | `border` | tebal bingkai kertas (default 16; cover memakai 20) |
 | `rotate` | putaran dalam derajat; `-` ke kiri, `+` ke kanan |
 | `focus` | titik fokus crop `[x, y]` masing-masing `0..1`. `[0.5, 0.5]` = tengah. Kalau wajah orang terpotong, geser: `[0.5, 0.25]` = ambil bagian atas foto |
-| `caption` | tulisan tangan (Caveat) di bawah foto |
+| `caption` | tulisan tangan (Kalam) di bawah foto |
 | `tape`, `tapeColor`, `tapePattern` | selotip: posisi (`"top"`, `"corners"`, `"top-left"`, `"top-right"`, `"bottom"`, `"none"`), warna (`"gold"`, `"vermilion"`, `"rose"`, `"sage"`, `"cream"`, `"kraft"`), motif (`"solid"`, `"stripes"`, `"dots"`) |
 | `z` | urutan tumpuk; makin besar makin di depan |
 | `span` | lihat bagian [Foto yang menyambung dua halaman](#4-foto-yang-menyambung-dua-halaman-span) |
@@ -170,7 +170,7 @@ text({ text: "selamat ulang tahun!", font: "hand", size: 52, color: "ink", x: 80
 | Properti | Arti |
 | --- | --- |
 | `text` | isinya. Boleh pakai `\n` untuk pindah baris paksa |
-| `font` | `"hand"` (Caveat, tulisan tangan), `"display"` (Fraunces, judul serif editorial), `"mono"` (Space Mono, label/tanggal) |
+| `font` | `"hand"` (Kalam, tulisan tangan), `"display"` (Fraunces, judul serif editorial), `"mono"` (Plus Jakarta Sans, label/tanggal) |
 | `italic` | `true` untuk huruf miring (terutama `font: "display"`, mis. judul bab) |
 | `size` | besar huruf (satuan halaman; 40–50 = tulisan tangan biasa, 120–140 = judul bab, 180+ = judul raksasa) |
 | `weight` | ketebalan (`600`/`700` untuk `hand` & `display`, `400`/`700` untuk `mono`) |

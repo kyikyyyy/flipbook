@@ -37,7 +37,7 @@ halaman: cukup edit satu file konten.
   dari awal. Dari spread pertama, panah kiri / geser ke kanan juga menutup
   buku kembali ke pratinjau.
 - **7 sisi scrapbook** bergaya album editorial biru langit (kertas biru sangat
-  muda, aksen biru muda & cerulean; tipografi Fraunces + Caveat + Space Mono):
+  muda, aksen biru muda & cerulean; tipografi Fraunces + Kalam + Plus Jakarta Sans):
   cover depan → spread 1 (hlm 1–2 "Slow Mornings") → spread 2 (hlm 3–4 "Us,
   Out There") → halaman surat → back cover. Ponsel dan laptop sama-sama
   menampilkan spread 3D yang sama (foto bisa menyambung melintasi dua
@@ -233,8 +233,8 @@ birthday-scrapbook/
 - **Kamera** menyesuaikan jarak agar spread utuh muat di layar dengan margin
   untuk HUD.
 - Font dimuat lewat `@fontsource` (di-bundel lokal, tidak ada request ke
-  Google Fonts): **Fraunces** (variable, display), **Caveat** (tulisan tangan),
-  **Space Mono** (label/tanggal).
+  Google Fonts): **Fraunces** (variable, display), **Kalam** (tulisan tangan),
+  **Plus Jakarta Sans** (variable, label/tanggal).
 - **Palet biru langit**: ink `#16324a`, cream `#eaf6ff`, paper `#f3faff`,
   vermilion→azure `#1c7fb8`, gold→sky `#8ad8ff`, rust `#1d6fa6`, rose
   `#9dc6ea`, blush `#d9edfc`, sage `#9dd8dc`, kraft `#bfdcf2`, oxblood→deep

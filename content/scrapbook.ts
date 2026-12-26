@@ -529,8 +529,8 @@ const closing: PageSpec = {
     }),
 
     text({ text: "dengan sayang,", font: "hand", size: 56, weight: 700, color: "ink", x: 106, y: 1170, rotate: -2.5, z: 5 }),
-    text({ text: "aku.", font: "hand", size: 56, weight: 700, color: "vermilion", x: 392, y: 1196, rotate: -4, z: 5 }),
-    sticker({ kind: "heart", x: 518, y: 1218, size: 42, color: "vermilion", rotate: -8, z: 5 }),
+    text({ text: "aku.", font: "hand", size: 56, weight: 700, color: "vermilion", x: 504, y: 1190, rotate: -4, z: 5 }),
+    sticker({ kind: "heart", x: 632, y: 1212, size: 42, color: "vermilion", rotate: -8, z: 5 }),
 
     photo({
       src: `${PHOTO}/cake.jpg`,
